@@ -98,6 +98,74 @@ fun BrandTopBar(
     }
 }
 
+// ------------------------------------------------- shared screen building blocks
+// One headline, subhead and card for every tab: the three tools share a
+// single design system instead of three near-copies.
+
+@Composable
+fun ScreenHeadline(text: String) {
+    val palette = LocalToolsPalette.current
+    Text(
+        text = text,
+        style = TextStyle(
+            fontFamily = FontFamily.Serif,
+            fontWeight = FontWeight.Bold,
+            fontSize = 31.sp,
+            lineHeight = 38.sp,
+            color = palette.onBackground
+        )
+    )
+}
+
+@Composable
+fun ScreenSubhead(text: String, modifier: Modifier = Modifier) {
+    val palette = LocalToolsPalette.current
+    Text(
+        text = text,
+        modifier = modifier,
+        style = TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            fontSize = 15.sp,
+            lineHeight = 22.sp,
+            color = palette.secondary
+        )
+    )
+}
+
+/** The one card shape: surface fill, hairline outline, 12dp corners, no elevation. */
+@Composable
+fun PaperCard(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val palette = LocalToolsPalette.current
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = palette.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, palette.outline),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
+    ) {
+        content()
+    }
+}
+
+/** "Today" / "Yesterday" / "12 Mar" (or with year) for list rows. */
+internal fun relativeDayLabel(millis: Long, includeYear: Boolean): String {
+    if (millis <= 0L) return ""
+    fun sameDay(a: Calendar, b: Calendar): Boolean =
+        a.get(Calendar.YEAR) == b.get(Calendar.YEAR) &&
+            a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+    val day = Calendar.getInstance().apply { timeInMillis = millis }
+    val today = Calendar.getInstance()
+    if (sameDay(day, today)) return "Today"
+    val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+    if (sameDay(day, yesterday)) return "Yesterday"
+    val pattern = if (includeYear) "d MMM yyyy" else "d MMM"
+    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis))
+}
+
 @Composable
 fun ReaderTopBar(
     title: String,
