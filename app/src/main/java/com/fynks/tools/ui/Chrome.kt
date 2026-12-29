@@ -27,13 +27,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
@@ -269,6 +272,8 @@ fun SearchBar(
     onClose: () -> Unit
 ) {
     val palette = LocalToolsPalette.current
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -283,7 +288,7 @@ fun SearchBar(
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
+                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).padding(vertical = 7.dp),
                 singleLine = true,
                 textStyle = TextStyle(
                     fontFamily = FontFamily.SansSerif,
@@ -412,7 +417,6 @@ fun SettingsSheet(
     settings: AppSettings,
     onThemeMode: (ThemeMode) -> Unit,
     onFontSize: (Int) -> Unit,
-    onRestoreLastFile: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     val palette = LocalToolsPalette.current
@@ -517,35 +521,6 @@ fun SettingsSheet(
                     ),
                     textAlign = androidx.compose.ui.text.style.TextAlign.End
                 )
-            }
-
-            Spacer(Modifier.height(10.dp))
-            HorizontalDivider(color = palette.outline, thickness = 1.dp)
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = "Reopen last file",
-                        style = TextStyle(
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 15.sp,
-                            color = palette.onBackground
-                        )
-                    )
-                    Text(
-                        text = "Reopen the last document on launch",
-                        modifier = Modifier.padding(top = 2.dp),
-                        style = TextStyle(
-                            fontFamily = FontFamily.SansSerif,
-                            fontSize = 12.sp,
-                            color = palette.secondary
-                        )
-                    )
-                }
-                Switch(checked = settings.restoreLastFile, onCheckedChange = onRestoreLastFile)
             }
 
             Spacer(Modifier.height(18.dp))

@@ -7,8 +7,7 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** Body text size in sp, 15..23. */
-    val fontSize: Int = 18,
-    val restoreLastFile: Boolean = true
+    val fontSize: Int = 18
 )
 
 /** A recently opened document, stored as an imported copy on the device. */

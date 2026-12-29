@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -36,6 +35,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -182,17 +182,33 @@ fun LinksTab(
                 }
             } else if (visibleLinks.isEmpty()) {
                 item {
-                    Text(
-                        text = "No matching links. Try a different word.",
-                        modifier = Modifier.padding(top = 28.dp),
-                        style = TextStyle(
-                            fontFamily = FontFamily.Serif,
-                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                            fontSize = 15.sp,
-                            lineHeight = 22.sp,
-                            color = palette.secondary
+                    Column {
+                        Text(
+                            text = "No matching links. Try a different word.",
+                            modifier = Modifier.padding(top = 28.dp),
+                            style = TextStyle(
+                                fontFamily = FontFamily.Serif,
+                                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                                fontSize = 15.sp,
+                                lineHeight = 22.sp,
+                                color = palette.secondary
+                            )
                         )
-                    )
+                        TextButton(
+                            onClick = { viewModel.setQuery("") },
+                            modifier = Modifier.padding(top = 2.dp)
+                        ) {
+                            Text(
+                                text = "Clear search",
+                                style = TextStyle(
+                                    fontFamily = FontFamily.SansSerif,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 14.sp,
+                                    color = palette.onBackground
+                                )
+                            )
+                        }
+                    }
                 }
             } else {
                 items(visibleLinks, key = { it.id }) { link ->
@@ -220,21 +236,6 @@ fun LinksTab(
                                 },
                                 enabled = !state.exportInProgress,
                                 onClick = { exportLauncher.launch(HtmlExporter.fileName()) }
-                            )
-                            HorizontalDivider(
-                                modifier = Modifier.padding(start = 56.dp),
-                                color = palette.outline,
-                                thickness = 1.dp
-                            )
-                            ToolActionRow(
-                                icon = AppIconKind.COPY,
-                                title = "Copy all links",
-                                subtitle = "One URL per line, to the clipboard",
-                                enabled = true,
-                                onClick = {
-                                    copyPlainText(context, HtmlExporter.urls(state.links), "Links")
-                                    showMessage("Links copied.")
-                                }
                             )
                             HorizontalDivider(
                                 modifier = Modifier.padding(start = 56.dp),
@@ -300,6 +301,8 @@ private fun LinkSearchField(
     onClose: () -> Unit
 ) {
     val palette = LocalToolsPalette.current
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -318,7 +321,7 @@ private fun LinkSearchField(
                     BasicTextField(
                         value = query,
                         onValueChange = onQueryChange,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 9.dp),
+                        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).padding(vertical = 9.dp),
                         singleLine = true,
                         textStyle = TextStyle(
                             fontFamily = FontFamily.SansSerif,
@@ -348,10 +351,7 @@ private fun LinkSearchField(
                     )
                 }
                 if (query.isNotEmpty()) {
-                    IconButton(
-                        onClick = { onQueryChange("") },
-                        modifier = Modifier.size(36.dp)
-                    ) {
+                    IconButton(onClick = { onQueryChange("") }) {
                         AppIcon(
                             AppIconKind.CLOSE,
                             tint = palette.secondary,
@@ -414,8 +414,7 @@ private fun LinkCard(
                 AppIcon(
                     AppIconKind.OPEN,
                     tint = palette.secondary,
-                    size = 18.dp,
-                    contentDescription = "Open link"
+                    size = 18.dp
                 )
             }
             Text(
@@ -575,6 +574,8 @@ private fun AddLinkDialog(
     var showError by rememberSaveable { mutableStateOf(false) }
     val palette = LocalToolsPalette.current
     val titleFocus = remember { FocusRequester() }
+    val urlFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { urlFocus.requestFocus() }
     fun saveLink() {
         if (LinkCanonicalizer.normalize(url) == null) {
             showError = true
@@ -603,7 +604,7 @@ private fun AddLinkDialog(
                     url = newValue
                     showError = false
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(urlFocus),
                 label = { Text("URL") },
                 placeholder = { Text("https://example.com") },
                 singleLine = true,

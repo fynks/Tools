@@ -22,9 +22,9 @@ File shares always open in the reader. Plain text follows `ShareRouter` (tested 
 
 ## Features
 
-**Read.** Headings, lists, tickable task lists, blockquotes, code blocks with a copy button, tables, images (relative paths, `content://` siblings, https), and links in browser tabs. Contents list, in-document search, Read/Source switch, reading progress, share-out, copy source. Theme (system/light/dark), text size (15–23sp), reopen-last-file. Recents keep the last 15 files.
+**Read.** Headings, lists, tickable task lists, blockquotes, code blocks with a copy button, tables, images (relative paths, `content://` siblings, https), and links in browser tabs. Contents list, in-document search, Read/Source switch, reading progress, share-out, copy source. Theme (system/light/dark), text size (15–23sp). Recents keep the last 15 files.
 
-**Links.** Save by sharing or by hand (URL + optional title). Duplicates are caught by canonical URL ("Already saved"). Tap to open, long-press to delete, Undo in the snackbar. Search title, description, site, URL. Export all links as one self-contained HTML file, copy all URLs to the clipboard, or delete everything.
+**Links.** Save by sharing or by hand (URL + optional title). Duplicates are caught by canonical URL ("Already saved"). Tap to open, long-press to delete, Undo in the snackbar. Search title, description, site, URL. Export all links as one self-contained HTML file or delete everything.
 
 **Keyboard.** Current keyboard and both flip targets at a glance. "Open keyboard chooser" needs no permissions. The root flip runs `ime set` and checks the setting actually changed; any failure falls back to the chooser. The tile shows the current keyboard and what a tap switches to; long-press opens the chooser. Android 13+ can add the tile from the Keyboard tab.
 

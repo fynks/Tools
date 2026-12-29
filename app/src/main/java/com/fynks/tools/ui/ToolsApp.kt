@@ -144,7 +144,6 @@ fun ToolsApp(
                 settings = readerUi.settings,
                 onThemeMode = readerViewModel::setThemeMode,
                 onFontSize = readerViewModel::setFontSize,
-                onRestoreLastFile = readerViewModel::setRestoreLastFile,
                 onDismiss = { showSettings = false }
             )
         }

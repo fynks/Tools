@@ -36,8 +36,7 @@ class DocumentStore(context: Context) {
         }.getOrDefault(ThemeMode.SYSTEM)
         return AppSettings(
             themeMode = theme,
-            fontSize = prefs.getInt(KEY_FONT_SIZE, 18).coerceIn(15, 23),
-            restoreLastFile = prefs.getBoolean(KEY_RESTORE_LAST, true)
+            fontSize = prefs.getInt(KEY_FONT_SIZE, 18).coerceIn(15, 23)
         )
     }
 
@@ -45,7 +44,6 @@ class DocumentStore(context: Context) {
         prefs.edit()
             .putString(KEY_THEME, settings.themeMode.name)
             .putInt(KEY_FONT_SIZE, settings.fontSize)
-            .putBoolean(KEY_RESTORE_LAST, settings.restoreLastFile)
             .apply()
     }
 
@@ -104,14 +102,6 @@ class DocumentStore(context: Context) {
         prefs.edit().putString(KEY_RECENTS, array.toString()).apply()
     }
 
-    // ------------------------------------------------------------ last opened
-
-    var lastPath: String?
-        get() = prefs.getString(KEY_LAST_PATH, null)
-        set(value) {
-            prefs.edit().putString(KEY_LAST_PATH, value).apply()
-        }
-
     // ----------------------------------------------------------------- import
 
     /**
@@ -150,9 +140,7 @@ class DocumentStore(context: Context) {
         const val PREFS_NAME = "tools_prefs"
         const val KEY_THEME = "theme_mode"
         const val KEY_FONT_SIZE = "font_size"
-        const val KEY_RESTORE_LAST = "restore_last"
         const val KEY_RECENTS = "recents"
-        const val KEY_LAST_PATH = "last_path"
         const val MAX_RECENTS = 15
         const val MAX_KEPT_ORPHANS = 5
     }

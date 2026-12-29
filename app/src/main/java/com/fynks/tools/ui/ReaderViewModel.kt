@@ -60,15 +60,6 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private var loadJob: Job? = null
 
-    init {
-        val settings = _ui.value.settings
-        val last = store.lastPath
-        if (settings.restoreLastFile && !last.isNullOrBlank() && File(last).isFile) {
-            val originalUri = _ui.value.recents.firstOrNull { it.path == last }?.originalUri
-            openPath(last, originalUri)
-        }
-    }
-
     // ------------------------------------------------------------- entry points
 
     /** Handles a fresh intent: cold start arrives here once from onCreate,
@@ -146,7 +137,6 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun setThemeMode(mode: ThemeMode) = updateSettings { it.copy(themeMode = mode) }
     fun setFontSize(size: Int) = updateSettings { it.copy(fontSize = size.coerceIn(15, 23)) }
-    fun setRestoreLastFile(restore: Boolean) = updateSettings { it.copy(restoreLastFile = restore) }
 
     private fun updateSettings(transform: (AppSettings) -> AppSettings) {
         val updated = transform(_ui.value.settings)
@@ -203,7 +193,6 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
                         lastOpened = System.currentTimeMillis()
                     )
                 )
-                store.lastPath = payload.file.absolutePath
                 _ui.value = _ui.value.copy(
                     document = document,
                     recents = recents,
