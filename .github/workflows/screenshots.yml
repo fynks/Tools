@@ -6,8 +6,13 @@ name: Screenshots
 # 3-minute build; the build workflow stays the gate. Download the
 # `screenshots` artefact from the run to inspect the PNGs.
 
+# workflow_dispatch only fires for workflows on the default branch, so
+# branch runs use a push whose head commit message contains "screenshots".
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - "arena/**"
 
 permissions:
   contents: write # the final step commits the PNGs to docs/screenshots
@@ -19,6 +24,7 @@ concurrency:
 jobs:
   screenshots:
     name: Capture emulator screenshots
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'screenshots')
     runs-on: ubuntu-26.04
     timeout-minutes: 35
 
@@ -45,7 +51,7 @@ jobs:
 
       - name: Cache Android SDK packages
         id: sdk-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6.1.0
         with:
           path: |
             ${{ steps.sdk.outputs.home }}/platforms/android-37.2
@@ -69,7 +75,7 @@ jobs:
         run: ./gradlew --no-daemon --parallel --build-cache --console=plain :app:assembleDebug
 
       - name: Capture screenshots
-        uses: reactivecircus/android-emulator-runner@v1.0.0
+        uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
           api-level: 35
           target: google_apis
@@ -92,9 +98,15 @@ jobs:
             mkdir -p screenshots
             capture() {
               NAME="$1"; shift
-              adb shell am start -W -n com.fynks.tools/.MainActivity "$@" >/dev/null 2>&1 || true
+              adb shell am start -W -n com.fynks.tools/.MainActivity "$@"
               sleep 4
+              FOCUS="$(adb shell dumpsys activity activities | grep -m1 topResumedActivity || true)"
+              case "$FOCUS" in
+                *com.fynks.tools*) ;;
+                *) echo "Expected Tools in foreground for ${NAME}, got: ${FOCUS}" >&2; exit 1 ;;
+              esac
               adb exec-out screencap -p > "screenshots/${NAME}.png"
+              test -s "screenshots/${NAME}.png"
               echo "captured ${NAME}.png"
             }
             capture 01-read

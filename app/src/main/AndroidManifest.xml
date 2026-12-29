@@ -155,10 +155,12 @@
 
         <!--
           The keyboard chooser window (HyperOS-Keyboard-Picker). Kept as its
-          own opaque activity: the system picker attaches to it.
-          noHistory/finishOnTaskLaunch would destroy the window mid-selection,
-          so they are deliberately absent. Long-pressing the Quick Settings
-          tile opens the chooser here.
+          own activity: the system picker attaches to it. The translucent
+          theme only avoids an opaque flash behind the chooser — the layout
+          root fills the whole window with an opaque colour, which is what
+          the picker requires. noHistory/finishOnTaskLaunch would destroy
+          the window mid-selection, so they are deliberately absent.
+          Long-pressing the Quick Settings tile opens the chooser here.
         -->
         <activity
             android:name=".keyboard.PickerActivity"

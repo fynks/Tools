@@ -71,6 +71,9 @@ class PickerTileService : TileService() {
         tile.updateTile()
     }
 
+    // The pre-API-34 branch uses the Intent overload deprecated in API 34;
+    // that is the only overload available below 34, hence the suppression.
+    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
     private fun openChooser() {
         if (android.os.Build.VERSION.SDK_INT >= 34) {
             // The Intent overload of startActivityAndCollapse is deprecated as of API 34.

@@ -23,3 +23,5 @@ Thumbs.db
 # Local signing material (never commit)
 release-signing/
 keystore.b64.txt
+
+.kotlin/

@@ -253,21 +253,39 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     private fun fetchMarkdown(url: String): String {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 8_000
-            readTimeout = 15_000
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Tools/1.0 (Android)")
-            setRequestProperty("Accept", "text/markdown, text/plain;q=0.9, */*;q=0.5")
-        }
-        try {
-            val code = connection.responseCode
-            if (code !in 200..299) throw IOException("Couldn't download that link (HTTP $code).")
-            val stream = connection.inputStream
-                ?: throw IOException("Couldn't download that link.")
-            return TextDecoding.decode(stream.use { readLimited(it) })
-        } finally {
-            connection.disconnect()
+        // Redirects are followed manually so every hop passes the
+        // public-address check (UrlSafety) before it is fetched.
+        var current = url
+        var redirects = 0
+        while (true) {
+            if (!com.fynks.tools.core.UrlSafety.isSafeHttpUrl(current)) {
+                throw IOException("Couldn't download that link.")
+            }
+            val connection = (URL(current).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 8_000
+                readTimeout = 15_000
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "Tools/1.0 (Android)")
+                setRequestProperty("Accept", "text/markdown, text/plain;q=0.9, */*;q=0.5")
+            }
+            try {
+                val code = connection.responseCode
+                if (code in 300..399) {
+                    val location = connection.getHeaderField("Location")
+                        ?: throw IOException("Couldn't download that link.")
+                    if (++redirects > MAX_REDIRECTS) {
+                        throw IOException("Couldn't download that link.")
+                    }
+                    current = java.net.URI(current).resolve(location).toString()
+                    continue
+                }
+                if (code !in 200..299) throw IOException("Couldn't download that link (HTTP $code).")
+                val stream = connection.inputStream
+                    ?: throw IOException("Couldn't download that link.")
+                return TextDecoding.decode(stream.use { readLimited(it) })
+            } finally {
+                connection.disconnect()
+            }
         }
     }
 
@@ -440,6 +458,7 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val MAX_BYTES = 8 * 1024 * 1024
+        const val MAX_REDIRECTS = 5
         const val WELCOME_ASSET = "welcome.md"
     }
 }

@@ -45,6 +45,9 @@ android {
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
+    // Pin instead of AGP's default (36.0.0): 37.0.0 is what CI installs,
+    // so local and CI builds use identical build tools.
+    buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "com.fynks.tools"

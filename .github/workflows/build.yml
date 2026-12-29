@@ -1,7 +1,7 @@
 name: Android
 
 # Every pull request builds a fully optimised, signed, installable release
-# APK (+ Play bundle) so changes can be tested on a real device straight
+# APK so changes can be tested on a real device straight
 # from the workflow artefacts. Publishing is automatic two ways:
 # push a v* tag, or run this workflow by hand (workflow_dispatch, see
 # below) with a release_tag input. Both need stable ANDROID_* secrets.
@@ -72,7 +72,7 @@ jobs:
 
       - name: Cache Android SDK packages
         id: sdk-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6.1.0
         with:
           path: |
             ${{ steps.sdk.outputs.home }}/platforms/android-37.2
@@ -140,7 +140,7 @@ jobs:
       # cache (on by default in gradle.properties) plus setup-gradle's
       # build cache make repeat runs mostly up-to-date checks. Splitting
       # this into parallel jobs would recompile per job for little gain.
-      # PRs skip the AAB: the installable APK is the PR artefact.
+      # APK only — no AAB is built or published.
       - name: Build release artefacts
         env:
           RELEASE_TAG_INPUT: ${{ inputs.release_tag }}
@@ -155,15 +155,12 @@ jobs:
           if [[ "$TAG_NAME" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
             VERSION_ARGS="-PappVersionName=${TAG_NAME#v} -PappVersionCode=$((10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]} + 1))"
           fi
-          BUNDLE_TASK=":app:bundleRelease"
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then BUNDLE_TASK=""; fi
-          # shellcheck disable=SC2086 # word splitting of $VERSION_ARGS/$BUNDLE_TASK is intended
+          # shellcheck disable=SC2086 # word splitting of $VERSION_ARGS is intended
           ./gradlew --no-daemon --parallel --build-cache --configuration-cache $VERSION_ARGS \
             --console=plain \
             :app:testDebugUnitTest \
             :app:lintRelease \
             :app:assembleRelease \
-            $BUNDLE_TASK \
             --stacktrace > /tmp/gradle-build.log 2>&1
           status=$?
           tail -n 120 /tmp/gradle-build.log
@@ -214,11 +211,7 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           cp app/build/outputs/apk/release/*.apk dist/
-          # PR builds skip the AAB (see build step); copy it when present.
-          for bundle in app/build/outputs/bundle/release/*.aab; do
-            [ -e "$bundle" ] && cp "$bundle" dist/
-          done
-          (cd dist && find . -maxdepth 1 \( -name '*.apk' -o -name '*.aab' \) | sort | xargs sha256sum > checksums.txt)
+          (cd dist && sha256sum *.apk > checksums.txt)
           {
             echo "## Tools build"
             echo ""
@@ -243,15 +236,6 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ (startsWith(github.ref, 'refs/tags/') || inputs.release_tag != '') && 90 || 14 }}
 
-      - name: Upload bundle
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: Tools-aab
-          path: dist/*.aab
-          if-no-files-found: error
-          retention-days: ${{ (startsWith(github.ref, 'refs/tags/') || inputs.release_tag != '') && 90 || 14 }}
-
       - name: Upload check reports on failure
         if: failure()
         uses: actions/upload-artifact@v7.0.2
@@ -273,26 +257,19 @@ jobs:
 
     steps:
       - name: Download APK artefact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v8.0.2
         with:
           name: Tools-apk
           path: dist
 
-      - name: Download bundle artefact
-        uses: actions/download-artifact@v8
-        with:
-          name: Tools-aab
-          path: dist
-
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@v3.1.1
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
           target_commitish: ${{ github.sha }}
           prerelease: ${{ inputs.prerelease || false }}
           files: |
             dist/*.apk
-            dist/*.aab
             dist/checksums.txt
           generate_release_notes: true
           fail_on_unmatched_files: true
