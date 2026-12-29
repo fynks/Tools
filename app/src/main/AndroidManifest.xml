@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Loading a document's remote (https) images, fetching an explicitly
+         shared https Markdown link, and reading page metadata for links the
+         user chooses to save. Tools has no accounts, analytics or other
+         network traffic. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Lets Markdown links open in a browser tab (Custom Tabs / VIEW intents)
+         under Android 11+ package visibility rules. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="http" />
+        </intent>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Tools.Splash"
+        android:usesCleartextTraffic="true"
+        tools:targetApi="33">
+
+        <!--
+          A single activity handles every way content can arrive:
+          launcher, "share to Tools", "open with Tools" from a file manager.
+          MainActivity routes each intent: Markdown files and documents to
+          the reader, links to the Links tab (see ShareRouter).
+          configChanges keeps Compose state (scroll position, reading
+          progress) intact across rotation / dark-mode changes.
+        -->
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Share a single .md file (or plain text) to Tools. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/markdown" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/x-markdown" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <!-- Share several files: Tools opens the first Markdown file. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/markdown" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/x-markdown" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <!-- "Open with Tools" for Markdown MIME types. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:scheme="content"
+                    android:mimeType="text/markdown" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:scheme="content"
+                    android:mimeType="text/x-markdown" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:scheme="file"
+                    android:mimeType="text/markdown" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:scheme="file"
+                    android:mimeType="text/x-markdown" />
+            </intent-filter>
+
+            <!-- File managers that hand .md files over by path instead of a
+                 Markdown MIME type. -->
+            <!-- tools:ignore AppLinkUrlError: lint wants a host for VIEW filters
+                 with path patterns. For content:// the host is the sending
+                 provider's authority, so an empty host (any host) is correct. -->
+            <intent-filter tools:ignore="AppLinkUrlError">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:scheme="content"
+                    android:pathPattern=".*\\.md" />
+                <data
+                    android:scheme="content"
+                    android:pathPattern=".*\\.markdown" />
+                <data
+                    android:scheme="content"
+                    android:pathPattern=".*\\.mdown" />
+                <data
+                    android:scheme="file"
+                    android:pathPattern=".*\\.md" />
+                <data
+                    android:scheme="file"
+                    android:pathPattern=".*\\.markdown" />
+                <data
+                    android:scheme="file"
+                    android:pathPattern=".*\\.mdown" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          The keyboard chooser window (HyperOS-Keyboard-Picker). Kept as its
+          own opaque activity: the system picker attaches to it.
+          noHistory/finishOnTaskLaunch would destroy the window mid-selection,
+          so they are deliberately absent. Long-pressing the Quick Settings
+          tile opens the chooser here.
+        -->
+        <activity
+            android:name=".keyboard.PickerActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleTop"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            Optional Quick Settings tile. BIND_QUICK_SETTINGS_TILE is a
+            signature-level system permission: declaring it lets the user add
+            the tile to the shade. It is granted at install time and never
+            appears as a runtime permission prompt. Tap flips SwiftKey/Gboard
+            when Tools has root; otherwise it falls back to the chooser.
+        -->
+        <service
+            android:name=".keyboard.PickerTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_keyboard"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Used only to share the current document back out to other apps. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+</manifest>

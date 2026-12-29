@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="paper">#FAF9F6</color>
+    <color name="icon_bg">#121210</color>
+    <!-- PickerActivity window: opaque by design, see PickerActivity. -->
+    <color name="picker_window">#FF101418</color>
+    <color name="picker_text">#FFE6EAF2</color>
+</resources>
