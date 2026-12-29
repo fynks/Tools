@@ -3,6 +3,7 @@ package com.fynks.tools.ui
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.fynks.tools.core.HtmlExporter
@@ -12,6 +13,7 @@ import com.fynks.tools.core.PageMetadataFetcher
 import com.fynks.tools.core.SaveResult
 import com.fynks.tools.core.SavedLink
 import com.fynks.tools.data.LinkStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +36,7 @@ data class LinksMessage(
     val action: (() -> Unit)? = null
 )
 
+@Immutable
 data class LinksUiState(
     val links: List<SavedLink> = emptyList(),
     val searchVisible: Boolean = false,
@@ -135,6 +138,8 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
             val metadata = withContext(Dispatchers.IO) {
                 try {
                     metadataFetcher.fetch(link.url)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (_: Exception) {
                     null
                 }

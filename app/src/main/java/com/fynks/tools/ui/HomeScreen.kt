@@ -119,13 +119,15 @@ fun HomeScreen(
                     }
                 }
             }
-            items(recents, key = { it.path }) { entry ->
-                RecentRow(
-                    entry = entry,
-                    onOpen = { onOpenRecent(entry) },
-                    onRemove = { onRemoveRecent(entry) }
-                )
-                HorizontalDivider(color = palette.outline, thickness = 0.75.dp)
+            items(recents, key = { it.path }, contentType = { "recent" }) { entry ->
+                Column(modifier = Modifier.animateItem()) {
+                    RecentRow(
+                        entry = entry,
+                        onOpen = { onOpenRecent(entry) },
+                        onRemove = { onRemoveRecent(entry) }
+                    )
+                    HorizontalDivider(color = palette.outline, thickness = 0.75.dp)
+                }
             }
         } else {
             item {

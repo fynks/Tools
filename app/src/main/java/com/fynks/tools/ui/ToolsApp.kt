@@ -1,6 +1,13 @@
 package com.fynks.tools.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -102,7 +109,11 @@ fun ToolsApp(
             containerColor = palette.background,
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
-                if (!reading) {
+                AnimatedVisibility(
+                    visible = !reading,
+                    enter = slideInVertically(initialOffsetY = { it }) + fadeIn(tween(150)),
+                    exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(tween(150))
+                ) {
                     ToolsBottomBar(selected = tab, onSelect = toolsViewModel::openTab)
                 }
             }
@@ -113,25 +124,31 @@ fun ToolsApp(
                     .padding(padding)
                     .background(palette.background)
             ) {
-                when (tab) {
-                    ToolsTab.READ -> ReaderTab(
-                        viewModel = readerViewModel,
-                        ui = readerUi,
-                        onSettings = openSettings,
-                        showMessage = showMessage
-                    )
-                    ToolsTab.LINKS -> LinksTab(
-                        viewModel = linksViewModel,
-                        state = linksUi,
-                        onSettings = openSettings,
-                        showMessage = showMessage
-                    )
-                    ToolsTab.KEYBOARD -> KeyboardTab(
-                        viewModel = keyboardViewModel,
-                        state = keyboardUi,
-                        onSettings = openSettings,
-                        showMessage = showMessage
-                    )
+                Crossfade(
+                    targetState = tab,
+                    animationSpec = tween(150),
+                    label = "tab"
+                ) { currentTab ->
+                    when (currentTab) {
+                        ToolsTab.READ -> ReaderTab(
+                            viewModel = readerViewModel,
+                            ui = readerUi,
+                            onSettings = openSettings,
+                            showMessage = showMessage
+                        )
+                        ToolsTab.LINKS -> LinksTab(
+                            viewModel = linksViewModel,
+                            state = linksUi,
+                            onSettings = openSettings,
+                            showMessage = showMessage
+                        )
+                        ToolsTab.KEYBOARD -> KeyboardTab(
+                            viewModel = keyboardViewModel,
+                            state = keyboardUi,
+                            onSettings = openSettings,
+                            showMessage = showMessage
+                        )
+                    }
                 }
             }
         }

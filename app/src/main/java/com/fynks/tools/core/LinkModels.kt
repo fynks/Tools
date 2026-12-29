@@ -1,5 +1,7 @@
 package com.fynks.tools.core
 
+import androidx.compose.runtime.Immutable
+
 /** Metadata read from a saved page: title and description only. */
 data class LinkMetadata(
     val title: String? = null,
@@ -7,6 +9,7 @@ data class LinkMetadata(
 )
 
 /** A link as it is shown in the library and written to the HTML export. */
+@Immutable
 data class SavedLink(
     val id: String,
     val url: String,

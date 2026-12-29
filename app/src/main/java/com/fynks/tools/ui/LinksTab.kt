@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -126,7 +127,7 @@ fun LinksTab(
 
         val visibleLinks = remember(state.links, state.query) { state.visibleLinks }
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().imePadding(),
             contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 30.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -211,11 +212,12 @@ fun LinksTab(
                     }
                 }
             } else {
-                items(visibleLinks, key = { it.id }) { link ->
+                items(visibleLinks, key = { it.id }, contentType = { "link" }) { link ->
                     LinkCard(
                         link = link,
                         onOpen = { openLink(link) },
-                        onDelete = { viewModel.requestDeleteLink(link) }
+                        onDelete = { viewModel.requestDeleteLink(link) },
+                        modifier = Modifier.animateItem()
                     )
                 }
 
@@ -365,11 +367,12 @@ private fun LinkSearchField(
 private fun LinkCard(
     link: SavedLink,
     onOpen: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val palette = LocalToolsPalette.current
     PaperCard(
-        modifier = Modifier.combinedClickable(
+        modifier = modifier.combinedClickable(
             onClickLabel = "Open link",
             onLongClickLabel = "Delete link",
             onClick = onOpen,
