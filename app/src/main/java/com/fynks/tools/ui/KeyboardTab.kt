@@ -1,10 +1,8 @@
 package com.fynks.tools.ui
 
-import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
-import android.service.quicksettings.TileService
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -340,18 +338,24 @@ private fun KeyboardAvailabilityRow(label: String, available: Boolean, palette: 
 private fun requestAddTile(context: android.content.Context, showMessage: (String) -> Unit) {
     if (Build.VERSION.SDK_INT < 33) return
     try {
-        val pending = PendingIntent.getActivity(
-            context,
-            0,
-            Intent(context, PickerActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        TileService.requestAddTileService(
-            context,
+        val statusBar = context.getSystemService(android.app.StatusBarManager::class.java) ?: return
+        statusBar.requestAddTileService(
             ComponentName(context, PickerTileService::class.java),
             context.getString(com.fynks.tools.R.string.tile_label),
             android.graphics.drawable.Icon.createWithResource(context, com.fynks.tools.R.drawable.ic_tile_keyboard),
-            pending
+            context.mainExecutor,
+            java.util.function.Consumer { result ->
+                val message = when (result) {
+                    android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
+                        "Keyboard tile added — find it in Quick Settings"
+                    android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
+                        "Keyboard tile is already in Quick Settings"
+                    android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_UNSUPPORTED ->
+                        "Tiles aren't supported on this device"
+                    else -> "Couldn't add the tile — add it from the shade's edit mode"
+                }
+                showMessage(message)
+            }
         )
     } catch (_: Exception) {
         showMessage("Couldn't request the tile — add it from the shade's edit mode")
