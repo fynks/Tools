@@ -156,11 +156,6 @@ private fun ToolsBottomBar(
     onSelect: (ToolsTab) -> Unit
 ) {
     val palette = LocalToolsPalette.current
-    val items = listOf(
-        Triple(ToolsTab.READ, AppIconKind.DOCUMENT, "Read"),
-        Triple(ToolsTab.LINKS, AppIconKind.LINK, "Links"),
-        Triple(ToolsTab.KEYBOARD, AppIconKind.KEYBOARD, "Keyboard")
-    )
     Column {
         HorizontalDivider(color = palette.outline, thickness = 0.75.dp)
         Surface(color = palette.background) {
@@ -171,7 +166,7 @@ private fun ToolsBottomBar(
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                items.forEach { (tab, icon, label) ->
+                ToolsTab.entries.forEach { tab ->
                     val isSelected = tab == selected
                     val tint = if (isSelected) palette.onBackground else palette.secondary
                     Column(
@@ -182,15 +177,15 @@ private fun ToolsBottomBar(
                             .selectable(selected = isSelected, role = Role.Tab) { onSelect(tab) }
                             .semantics {
                                 this.selected = isSelected
-                                contentDescription = label
+                                contentDescription = tab.label
                             }
                             .padding(vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        AppIcon(icon, tint = tint, size = 22.dp)
+                        AppIcon(tab.icon, tint = tint, size = 22.dp)
                         Spacer(Modifier.height(3.dp))
                         Text(
-                            text = label,
+                            text = tab.label,
                             style = TextStyle(
                                 fontFamily = FontFamily.SansSerif,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,

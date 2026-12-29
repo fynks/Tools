@@ -53,7 +53,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.Locale
 
 /**
  * The Read tab: Md's library and reader, unchanged in behaviour. Sandboxed
@@ -248,7 +247,7 @@ fun ReaderTab(
                     )
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("Copy source") },
+                        text = { Text("Copy Markdown") },
                         onClick = {
                             menuOpen = false
                             copyPlainText(context, document.source, "Markdown")
@@ -256,7 +255,7 @@ fun ReaderTab(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Share file") },
+                        text = { Text("Share") },
                         onClick = {
                             menuOpen = false
                             shareDocument()
@@ -413,7 +412,7 @@ private fun DocumentScreen(
                     )
                     val wordLabel = if (document.wordCount == 1) "word" else "words"
                     Text(
-                        text = "${formatMetaBytes(document.sizeBytes)} · ${document.wordCount} $wordLabel · ${document.readingMinutes} min read",
+                        text = "${formatBytes(document.sizeBytes)} · ${document.wordCount} $wordLabel · ${document.readingMinutes} min read",
                         modifier = Modifier.padding(top = 5.dp, bottom = 14.dp),
                         style = TextStyle(
                             fontFamily = FontFamily.SansSerif,
@@ -432,7 +431,7 @@ private fun DocumentScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "This file is empty.",
+                        text = "Empty file.",
                         style = TextStyle(
                             fontFamily = FontFamily.Serif,
                             fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
@@ -462,10 +461,4 @@ private fun DocumentScreen(
             }
         }
     }
-}
-
-private fun formatMetaBytes(bytes: Long): String = when {
-    bytes < 1024 -> "$bytes B"
-    bytes < 1024 * 1024 -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
-    else -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
 }

@@ -5,8 +5,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The three top-level tools. The reader is a destination inside [READ]. */
-enum class ToolsTab { READ, LINKS, KEYBOARD }
+/** The three top-level tools, in bottom-bar order. Links is the default tab. */
+enum class ToolsTab(val label: String, val icon: AppIconKind) {
+    LINKS("Links", AppIconKind.LINK),
+    READ("Read", AppIconKind.DOCUMENT),
+    KEYBOARD("Keyboard", AppIconKind.KEYBOARD)
+}
 
 /**
  * Owns only the selected tab, so intent routing (MainActivity) and the
@@ -15,19 +19,16 @@ enum class ToolsTab { READ, LINKS, KEYBOARD }
  */
 class ToolsViewModel : ViewModel() {
 
-    private val _tab = MutableStateFlow(ToolsTab.READ)
+    private val _tab = MutableStateFlow(ToolsTab.LINKS)
     val tab: StateFlow<ToolsTab> = _tab.asStateFlow()
 
     fun openTab(tab: ToolsTab) {
         _tab.value = tab
     }
 
-    /** Deep-link value used by shortcuts and the screenshot workflow. */
+    /** Deep-link tab name (links|read|keyboard); unknown names land on Links. */
     fun openTabByName(name: String?) {
-        _tab.value = when (name?.lowercase()) {
-            "links" -> ToolsTab.LINKS
-            "keyboard" -> ToolsTab.KEYBOARD
-            else -> ToolsTab.READ
-        }
+        _tab.value = ToolsTab.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?: ToolsTab.LINKS
     }
 }

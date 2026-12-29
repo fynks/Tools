@@ -25,12 +25,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fynks.tools.core.RecentEntry
-import java.util.Locale
 
 @Composable
 fun HomeScreen(
@@ -53,7 +51,7 @@ fun HomeScreen(
         }
         item {
             ScreenSubhead(
-                text = "Open a .md file, or share one to Tools from another app.",
+                text = "Open a .md file, or share one here from any app.",
                 modifier = Modifier.padding(top = 12.dp, bottom = 24.dp)
             )
         }
@@ -70,7 +68,7 @@ fun HomeScreen(
                 AppIcon(AppIconKind.DOCUMENT, tint = palette.background, size = 20.dp)
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = "Open a Markdown file",
+                    text = "Open file",
                     style = TextStyle(
                         fontFamily = FontFamily.SansSerif,
                         fontWeight = FontWeight.SemiBold,
@@ -83,7 +81,7 @@ fun HomeScreen(
             Row(Modifier.padding(top = 6.dp)) {
                 TextButton(onClick = onOpenWelcome) {
                     Text(
-                        text = "Read the welcome guide",
+                        text = "Welcome guide",
                         style = TextStyle(
                             fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.Medium,
@@ -126,7 +124,7 @@ fun HomeScreen(
         } else {
             item {
                 Text(
-                    text = "No recent files yet. Files you open will appear here.",
+                    text = "No recent files yet.",
                     modifier = Modifier.padding(top = 30.dp),
                     style = TextStyle(
                         fontFamily = FontFamily.Serif,
@@ -139,18 +137,6 @@ fun HomeScreen(
             }
         }
 
-        item {
-            Text(
-                text = "Files stay on your device · No account needed",
-                modifier = Modifier.fillMaxWidth().padding(top = 34.dp),
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 11.5.sp,
-                    color = palette.secondary
-                ),
-                textAlign = TextAlign.Center
-            )
-        }
     }
 }
 
@@ -179,7 +165,7 @@ private fun RecentRow(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${formatSize(entry.sizeBytes)} · ${formatOpenedDate(entry.lastOpened)}",
+                text = "${formatBytes(entry.sizeBytes)} · ${formatOpenedDate(entry.lastOpened)}",
                 modifier = Modifier.padding(top = 3.dp),
                 style = TextStyle(
                     fontFamily = FontFamily.SansSerif,
@@ -199,11 +185,6 @@ private fun RecentRow(
     }
 }
 
-private fun formatSize(bytes: Long): String = when {
-    bytes < 1024 -> "$bytes B"
-    bytes < 1024 * 1024 -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
-    else -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
-}
 
 private fun formatOpenedDate(millis: Long): String =
     if (millis <= 0L) "Recently" else relativeDayLabel(millis, includeYear = false)

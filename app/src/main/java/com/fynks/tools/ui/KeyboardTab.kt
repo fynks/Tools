@@ -90,11 +90,11 @@ fun KeyboardTab(
             contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 30.dp)
         ) {
             item {
-                ScreenHeadline("Your keyboard, one tap away.")
+                ScreenHeadline("Choose a keyboard.")
             }
             item {
                 ScreenSubhead(
-                    text = "Open the system keyboard chooser, or flip between SwiftKey and Gboard from the Quick Settings tile.",
+                    text = "Open the chooser, or flip between SwiftKey and Gboard.",
                     modifier = Modifier.padding(top = 10.dp, bottom = 22.dp)
                 )
             }
@@ -166,7 +166,7 @@ fun KeyboardTab(
                 Spacer(Modifier.height(26.dp))
                 SectionLabel("QUICK FLIP · OPTIONAL ROOT")
                 Text(
-                    text = "With root (KernelSU/Magisk), flip directly between SwiftKey and Gboard. Without root, this opens the chooser.",
+                    text = "With root, this flips directly. Without root, it opens the chooser.",
                     modifier = Modifier.padding(top = 10.dp, bottom = 16.dp),
                     style = TextStyle(
                         fontFamily = FontFamily.SansSerif,
@@ -201,7 +201,7 @@ fun KeyboardTab(
                     )
                 }
                 Text(
-                    text = "Root is used only for the flip. The chooser path never touches it.",
+                    text = "Root is only used to flip.",
                     modifier = Modifier.padding(top = 10.dp),
                     style = TextStyle(
                         fontFamily = FontFamily.SansSerif,
@@ -216,7 +216,7 @@ fun KeyboardTab(
                 Spacer(Modifier.height(26.dp))
                 SectionLabel("QUICK SETTINGS TILE")
                 Text(
-                    text = "Pull the shade down, tap edit, and drag in the Keyboard tile. Tap flips or opens the chooser; long-press opens the chooser.",
+                    text = "Add the Keyboard tile in Quick Settings edit mode. Tap to flip or open the chooser; long-press to open the chooser.",
                     modifier = Modifier.padding(top = 10.dp, bottom = 16.dp),
                     style = TextStyle(
                         fontFamily = FontFamily.SansSerif,
@@ -249,7 +249,7 @@ fun KeyboardTab(
 
             item {
                 Text(
-                    text = "Nothing appears in the chooser? Enable at least two keyboards in Settings first.",
+                    text = "Enable at least two keyboards in Settings to use the chooser.",
                     modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
                     style = TextStyle(
                         fontFamily = FontFamily.SansSerif,
@@ -307,16 +307,16 @@ private fun requestAddTile(context: android.content.Context, showMessage: (Strin
                 // 2 unsupported (StatusBarManager, API 33).
                 val message = when (result) {
                     android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
-                        "Keyboard tile added — find it in Quick Settings"
+                        "Tile added — find it in Quick Settings"
                     android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
-                        "Keyboard tile is already in Quick Settings"
-                    2 -> "Tiles aren't supported on this device"
-                    else -> "Couldn't add the tile — add it from the shade's edit mode"
+                        "Tile already in Quick Settings"
+                    2 -> "Tiles aren't supported here"
+                    else -> "Couldn't add tile — use Quick Settings edit mode."
                 }
                 showMessage(message)
             }
         )
     } catch (_: Exception) {
-        showMessage("Couldn't request the tile — add it from the shade's edit mode")
+        showMessage("Couldn't add tile — use Quick Settings edit mode.")
     }
 }

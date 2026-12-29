@@ -54,7 +54,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -136,9 +135,9 @@ fun LinksTab(
             item {
                 ScreenSubhead(
                     text = if (state.links.isEmpty()) {
-                        "Shared links land here. Everything stays on this device."
+                        "Links shared to Tools appear here."
                     } else {
-                        "${savedLinkCountLabel(state.links.size)} · Tap to open, long press to delete."
+                        "${savedLinkCountLabel(state.links.size)} · Tap to open, long-press to delete."
                     },
                     modifier = Modifier.padding(top = 10.dp, bottom = 20.dp)
                 )
@@ -169,7 +168,7 @@ fun LinksTab(
             if (state.links.isEmpty()) {
                 item {
                     Text(
-                        text = "No saved links yet. Shared links land here.",
+                        text = "No saved links yet.",
                         modifier = Modifier.padding(top = 28.dp),
                         style = TextStyle(
                             fontFamily = FontFamily.Serif,
@@ -184,7 +183,7 @@ fun LinksTab(
                 item {
                     Column {
                         Text(
-                            text = "No matching links. Try a different word.",
+                            text = "No matching links.",
                             modifier = Modifier.padding(top = 28.dp),
                             style = TextStyle(
                                 fontFamily = FontFamily.Serif,
@@ -255,18 +254,6 @@ fun LinksTab(
                 }
             }
 
-            item {
-                Text(
-                    text = "Links stay on your device · No account needed",
-                    modifier = Modifier.fillMaxWidth().padding(top = 26.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 11.5.sp,
-                        color = palette.secondary
-                    ),
-                    textAlign = TextAlign.Center
-                )
-            }
         }
     }
 
@@ -680,7 +667,7 @@ private fun DeleteLinkDialog(
                 )
             )
             Text(
-                text = "This removes the link from this device.",
+                text = "The link will be removed.",
                 modifier = Modifier.padding(top = 10.dp),
                 style = TextStyle(
                     fontFamily = FontFamily.SansSerif,
@@ -706,7 +693,7 @@ private fun DeleteAllDialog(
         confirmDestructive = true
     ) {
         Text(
-            "This removes every saved link from this device.",
+            "Every saved link will be removed.",
             style = TextStyle(
                 fontFamily = FontFamily.SansSerif,
                 fontSize = 14.sp,

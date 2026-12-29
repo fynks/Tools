@@ -89,11 +89,11 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
                     _messages.emit("Keyboard switched")
                 }
                 KeyboardFlip.Result.UNAVAILABLE -> {
-                    _messages.emit("Flip works when SwiftKey or Gboard is your current keyboard")
+                    _messages.emit("Set SwiftKey or Gboard as your current keyboard first")
                     onFallback()
                 }
                 KeyboardFlip.Result.FAILED -> {
-                    _messages.emit("Couldn't flip — root may not be granted. Opening chooser")
+                    _messages.emit("Couldn't flip — opening chooser")
                     onFallback()
                 }
             }

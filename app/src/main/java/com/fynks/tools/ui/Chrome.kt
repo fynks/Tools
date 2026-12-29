@@ -169,6 +169,13 @@ internal fun relativeDayLabel(millis: Long, includeYear: Boolean): String {
     return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis))
 }
 
+/** "512 B" / "1.5 KB" / "2.0 MB" for file metadata rows. */
+internal fun formatBytes(bytes: Long): String = when {
+    bytes < 1024 -> "$bytes B"
+    bytes < 1024 * 1024 -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
+    else -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
+}
+
 @Composable
 fun ReaderTopBar(
     title: String,
@@ -302,7 +309,7 @@ fun SearchBar(
                     Box {
                         if (query.isEmpty()) {
                             Text(
-                                text = "Search in file",
+                                text = "Search file",
                                 style = TextStyle(
                                     fontFamily = FontFamily.SansSerif,
                                     fontSize = 15.sp,
@@ -444,7 +451,7 @@ fun SettingsSheet(
                 )
             )
             Text(
-                text = "Appearance and text size",
+                text = "Theme and text size",
                 modifier = Modifier.padding(top = 3.dp),
                 style = TextStyle(
                     fontFamily = FontFamily.SansSerif,
@@ -597,7 +604,7 @@ fun TocSheet(
             Spacer(Modifier.height(12.dp))
             if (headings.isEmpty()) {
                 Text(
-                    text = "This document has no headings.",
+                    text = "No headings.",
                     style = TextStyle(
                         fontFamily = FontFamily.Serif,
                         fontStyle = FontStyle.Italic,
