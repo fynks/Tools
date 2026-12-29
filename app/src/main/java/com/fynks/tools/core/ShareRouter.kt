@@ -86,8 +86,8 @@ object ShareRouter {
         return host == "raw.githubusercontent.com"
     }
 
-    /** Above this, shared text is a note to read, not a link to save. */
-    private const val MAX_LINK_SHARE_CHARS = 240
+    /** Text after the URL beyond this reads as a note, not a link share. */
+    private const val MAX_AFTER_URL_CHARS = 40
 
     /** Cheap structural test for Markdown source (not prose with a link). */
     fun looksLikeMarkdown(text: String): Boolean {
