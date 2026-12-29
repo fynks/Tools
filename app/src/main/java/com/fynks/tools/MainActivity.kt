@@ -118,7 +118,7 @@ class MainActivity : ComponentActivity() {
             }
             return
         }
-        if (data != null) {
+        if (scheme == "content" || scheme == "file") {
             readerViewModel.onIntent(intent)
             toolsViewModel.openTabByName("read")
         }

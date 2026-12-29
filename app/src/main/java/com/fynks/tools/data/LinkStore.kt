@@ -57,8 +57,8 @@ class LinkStore(context: Context) {
             } else {
                 link.title
             },
-            description = metadata.description.orEmpty().take(300),
-            faviconUrl = metadata.faviconUrl,
+            description = metadata.description?.takeUnless { it.isBlank() }?.take(300) ?: link.description,
+            faviconUrl = metadata.faviconUrl ?: link.faviconUrl,
             metadataFetchedAt = System.currentTimeMillis()
         )
         val updatedLinks = current.toMutableList().apply { set(index, updated) }
@@ -69,7 +69,7 @@ class LinkStore(context: Context) {
     fun remove(id: String): Boolean {
         val current = all()
         val updated = current.filterNot { it.id == id }
-        return if (updated.size == current.size) true else writeLinks(updated)
+        return if (updated.size == current.size) false else writeLinks(updated)
     }
 
     /** Restores a recently deleted link without replacing a newer duplicate. */

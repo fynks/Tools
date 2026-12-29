@@ -327,7 +327,7 @@ fun ReaderTab(
                     recents = ui.recents,
                     onOpenFile = { filePicker.launch(arrayOf("*/*")) },
                     onOpenWelcome = { viewModel.openWelcome() },
-                    onOpenRecent = { entry -> viewModel.openPath(entry.path, entry.originalUri) },
+                    onOpenRecent = { entry -> viewModel.openPath(entry.path, entry.originalUri, entry.name) },
                     onRemoveRecent = { entry -> viewModel.removeRecent(entry) },
                     onClearRecents = { viewModel.clearRecents() },
                     modifier = Modifier.fillMaxSize()

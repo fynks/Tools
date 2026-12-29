@@ -1,5 +1,6 @@
 package com.fynks.tools.core
 
+import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.URI
@@ -8,7 +9,7 @@ import java.net.URI
  * Guards automatic fetches against private-network targets.
  *
  * Links and Markdown URLs are user-chosen, but a saved/shared URL can point
- * at (or redirect to) a loopback, LAN or link-local address — a router
+ * at (or redirect to) a loopback, LAN or link-local address, a router
  * admin page, a home server, cloud metadata. Fetches the app starts on its
  * own (page metadata, shared-link Markdown) check every hop with this
  * object and refuse non-public addresses. Browsing is unaffected: tapping a
@@ -51,8 +52,21 @@ object UrlSafety {
         ) {
             return false
         }
+        if (address is Inet4Address) {
+            val bytes = address.address
+            val first = bytes[0].toInt() and 0xFF
+            val second = bytes[1].toInt() and 0xFF
+            // 0.0.0.0/8 ("this network") and 100.64.0.0/10 (CGNAT/shared space).
+            if (first == 0) return false
+            if (first == 100 && second in 64..127) return false
+            return true
+        }
         if (address is Inet6Address) {
             val bytes = address.address
+            // IPv4-mapped form (::ffff:a.b.c.d): judge the embedded IPv4.
+            val mapped = bytes[10] == 0xFF.toByte() && bytes[11] == 0xFF.toByte() &&
+                bytes.sliceArray(0..9).all { it == 0.toByte() }
+            if (mapped) return isPublicAddress(InetAddress.getByAddress(bytes.sliceArray(12..15)))
             // Unique-local (fc00::/7) is site-local in intent even on JVMs
             // whose isSiteLocalAddress only covers the deprecated fec0::/10.
             if (bytes[0].toInt() and 0xFE == 0xFC) return false

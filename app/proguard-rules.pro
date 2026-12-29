@@ -19,7 +19,6 @@
 -keep class com.fynks.tools.keyboard.PickerActivity { *; }
 -keep class com.fynks.tools.keyboard.PickerTileService { *; }
 -keep class com.fynks.tools.core.SavedLink { *; }
--keepclassmembers class com.fynks.tools.core.SavedLink { *; }
 
 # Coil discovers some loaders reflectively; its consumer rules already cover
 # the common cases, this only silences optional OkHttp references.

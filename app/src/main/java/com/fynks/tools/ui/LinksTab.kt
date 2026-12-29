@@ -1,5 +1,7 @@
 package com.fynks.tools.ui
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -540,6 +542,7 @@ private fun AddLinkDialog(
     var title by rememberSaveable { mutableStateOf("") }
     var showError by rememberSaveable { mutableStateOf(false) }
     val palette = LocalToolsPalette.current
+    val context = LocalContext.current
     val titleFocus = remember { FocusRequester() }
     val urlFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { urlFocus.requestFocus() }
@@ -592,6 +595,33 @@ private fun AddLinkDialog(
                         fontFamily = FontFamily.SansSerif,
                         fontSize = 13.sp,
                         color = palette.error
+                    )
+                )
+            }
+            TextButton(
+                onClick = {
+                    val clipboard =
+                        context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    val pasted = clipboard?.primaryClip
+                        ?.takeIf { it.itemCount > 0 }
+                        ?.getItemAt(0)
+                        ?.coerceToText(context)
+                        ?.toString()
+                    val candidate = pasted?.let { LinkCanonicalizer.extractUrl(it) ?: it.trim() }
+                    if (!candidate.isNullOrBlank()) {
+                        url = candidate
+                        showError = false
+                    }
+                },
+                modifier = Modifier.padding(top = 2.dp)
+            ) {
+                Text(
+                    text = "Paste",
+                    style = TextStyle(
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
+                        color = palette.onBackground
                     )
                 )
             }

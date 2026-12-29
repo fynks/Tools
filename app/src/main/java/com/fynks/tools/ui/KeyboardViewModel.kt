@@ -75,7 +75,7 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
     /**
      * Runs the root flip off the main thread. [onFallback] runs on the main
      * thread when the flip could not happen, so the caller can open the
-     * chooser — the same fallback the Quick Settings tile uses.
+     * chooser, the same fallback the Quick Settings tile uses.
      */
     fun flip(onFallback: () -> Unit) {
         if (_uiState.value.flipInProgress) return
@@ -93,7 +93,7 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
                     onFallback()
                 }
                 KeyboardFlip.Result.FAILED -> {
-                    _messages.emit("Couldn't flip — opening chooser")
+                    _messages.emit("Couldn't flip. Opening chooser.")
                     onFallback()
                 }
             }

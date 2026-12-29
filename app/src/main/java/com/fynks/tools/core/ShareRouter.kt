@@ -22,10 +22,10 @@ enum class ShareDestination {
  *
  * 1. A single URL (no whitespace) is a document when it looks like Markdown
  *    ([isMarkdownUrl]), otherwise it is a saved link.
- * 2. Short text wrapping a URL — a title line, little after the URL, no
- *    Markdown structure — is a link share ("Title\nhttps://…").
- * 3. Everything else — Markdown source, notes that argue after their
- *    links — opens as a readable document.
+ * 2. Short text wrapping a URL, a title line, little after the URL, no
+ *    Markdown structure, is a link share ("Title\nhttps://…").
+ * 3. Everything else, Markdown source, notes that argue after their
+ *    links, opens as a readable document.
  *
  * File shares never reach this object: a streamed file always opens in the
  * reader.

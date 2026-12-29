@@ -40,6 +40,7 @@ class DocumentStore(context: Context) {
         )
     }
 
+    @Synchronized
     fun saveSettings(settings: AppSettings) {
         prefs.edit()
             .putString(KEY_THEME, settings.themeMode.name)
@@ -62,12 +63,13 @@ class DocumentStore(context: Context) {
                     sizeBytes = obj.optLong("size", 0L),
                     lastOpened = obj.optLong("opened", 0L)
                 )
-            }.filter { it.path.isNotEmpty() }
+            }.filter { it.path.isNotEmpty() && File(it.path).isFile }
         } catch (_: Exception) {
             emptyList()
         }
     }
 
+    @Synchronized
     fun addRecent(entry: RecentEntry): List<RecentEntry> {
         val updated = (listOf(entry) + loadRecents().filter { it.path != entry.path }).take(MAX_RECENTS)
         saveRecents(updated)
@@ -75,13 +77,24 @@ class DocumentStore(context: Context) {
         return updated
     }
 
-    fun removeRecent(path: String): List<RecentEntry> {
+    @Synchronized
+    fun removeRecent(path: String, deleteFile: Boolean = true): List<RecentEntry> {
         val updated = loadRecents().filter { it.path != path }
         saveRecents(updated)
-        runCatching { File(path).delete() }
+        // Only ever delete our own imported copies, never an original file
+        // that a recent might point at.
+        if (deleteFile) {
+            val importPath = runCatching { importDir.canonicalPath }
+                .getOrDefault(importDir.absolutePath) + File.separator
+            val target = File(path)
+            if (runCatching { target.canonicalPath }.getOrDefault(path).startsWith(importPath)) {
+                runCatching { target.delete() }
+            }
+        }
         return updated
     }
 
+    @Synchronized
     fun clearRecents() {
         saveRecents(emptyList())
         importDir.listFiles()?.forEach { runCatching { it.delete() } }
@@ -108,6 +121,7 @@ class DocumentStore(context: Context) {
      * Stores [text] under imported/ (deduplicated by content hash) and
      * returns the file. Safe to call repeatedly for the same document.
      */
+    @Synchronized
     fun importText(name: String, text: String): File {
         val bytes = text.toByteArray(Charsets.UTF_8)
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)

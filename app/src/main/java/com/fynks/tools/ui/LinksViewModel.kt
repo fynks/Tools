@@ -93,7 +93,7 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun saveDraft(draft: LinkDraft?, fromShare: Boolean = false) {
         viewModelScope.launch {
-            val savedLink = mutex.withLock {
+            val (savedLink, message) = mutex.withLock {
                 val result = withContext(Dispatchers.IO) {
                     if (draft == null) SaveResult.INVALID else store.add(draft)
                 }
@@ -106,23 +106,24 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
                         addDialogVisible = false
                     )
                 }
-                _messages.emit(
-                    LinksMessage(
-                        when (result) {
-                            SaveResult.SAVED -> "Link saved"
-                            SaveResult.DUPLICATE -> "Already saved"
-                            SaveResult.INVALID -> "Enter a valid http or https link"
-                            SaveResult.ERROR -> "Could not save link"
-                        }
-                    )
+                val message = LinksMessage(
+                    when (result) {
+                        SaveResult.SAVED -> "Link saved"
+                        SaveResult.DUPLICATE -> "Already saved"
+                        SaveResult.INVALID -> "Enter a valid http or https link"
+                        SaveResult.ERROR -> "Could not save link"
+                    }
                 )
-                if (result == SaveResult.SAVED && draft != null) {
+                val found = if (result == SaveResult.SAVED && draft != null) {
                     val canonical = LinkCanonicalizer.normalize(draft.url)
                     links.firstOrNull { it.canonicalUrl == canonical }
                 } else {
                     null
                 }
+                found to message
             }
+            // Emitted outside the lock: a slow or absent collector can never stall writes.
+            _messages.emit(message)
             if (savedLink != null) fetchMetadata(savedLink)
         }
     }
@@ -161,7 +162,7 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
 
     fun removeLink(id: String) {
         viewModelScope.launch {
-            mutex.withLock {
+            val message = mutex.withLock {
                 val linkToRestore = _uiState.value.links.firstOrNull { it.id == id }
                 val removed = withContext(Dispatchers.IO) { store.remove(id) }
                 val links = withContext(Dispatchers.IO) { store.all() }
@@ -176,39 +177,34 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 if (removed && linkToRestore != null) {
-                    val restoredLink = linkToRestore
-                    _messages.emit(
-                        LinksMessage(
-                            text = "Link removed",
-                            actionLabel = "Undo",
-                            action = { undoRemove(restoredLink) }
-                        )
+                    LinksMessage(
+                        text = "Link removed",
+                        actionLabel = "Undo",
+                        action = { undoRemove(linkToRestore) }
                     )
                 } else {
-                    _messages.emit(
-                        LinksMessage(if (removed) "Link removed" else "Could not remove link")
-                    )
+                    LinksMessage(if (removed) "Link removed" else "Could not remove link")
                 }
             }
+            _messages.emit(message)
         }
     }
 
     fun undoRemove(link: SavedLink) {
         viewModelScope.launch {
-            mutex.withLock {
+            val message = mutex.withLock {
                 val restored = withContext(Dispatchers.IO) { store.restore(link) }
                 val links = withContext(Dispatchers.IO) { store.all() }
                 _uiState.update { it.copy(links = links) }
-                _messages.emit(
-                    LinksMessage(if (restored) "Link restored" else "Could not restore link")
-                )
+                LinksMessage(if (restored) "Link restored" else "Could not restore link")
             }
+            _messages.emit(message)
         }
     }
 
     fun deleteAll() {
         viewModelScope.launch {
-            mutex.withLock {
+            val message = mutex.withLock {
                 val cleared = withContext(Dispatchers.IO) { store.clear() }
                 val links = withContext(Dispatchers.IO) { store.all() }
                 _uiState.update {
@@ -220,10 +216,9 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
                         searchVisible = false
                     )
                 }
-                _messages.emit(
-                    LinksMessage(if (cleared) "All links deleted" else "Could not delete links")
-                )
+                LinksMessage(if (cleared) "All links deleted" else "Could not delete links")
             }
+            _messages.emit(message)
         }
     }
 
@@ -231,8 +226,8 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
         if (_uiState.value.exportInProgress) return
         _uiState.update { it.copy(exportInProgress = true) }
         viewModelScope.launch {
-            mutex.withLock {
-                try {
+            val message = mutex.withLock {
+                val text = try {
                     withContext(Dispatchers.IO) {
                         val html = HtmlExporter.export(store.all())
                         val output = getApplication<Application>().contentResolver
@@ -240,13 +235,15 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
                             ?: error("No output stream")
                         output.use { it.write(html.toByteArray(Charsets.UTF_8)) }
                     }
-                    _messages.emit(LinksMessage("HTML exported"))
+                    "HTML exported"
                 } catch (_: Exception) {
-                    _messages.emit(LinksMessage("Could not export links"))
+                    "Could not export links"
                 } finally {
                     _uiState.update { it.copy(exportInProgress = false) }
                 }
+                LinksMessage(text)
             }
+            _messages.emit(message)
         }
     }
 

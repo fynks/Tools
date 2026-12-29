@@ -58,6 +58,9 @@ object PageMetadataParser {
     private fun clean(value: String?, maxLength: Int): String? {
         if (value.isNullOrBlank()) return null
         val text = Jsoup.parse(value).text().replace(Regex("\\s+"), " ").trim()
-        return text.takeIf { it.isNotEmpty() }?.take(maxLength)
+        val taken = text.take(maxLength)
+        // Drop a dangling high surrogate split by the cap.
+        val trimmed = if (taken.isNotEmpty() && taken.last().isHighSurrogate()) taken.dropLast(1) else taken
+        return trimmed.takeIf { it.isNotEmpty() }
     }
 }

@@ -7,7 +7,7 @@ import java.util.Locale
 /** URL parsing and comparison kept separate from Android so it is easy to test. */
 object LinkCanonicalizer {
     private val urlPattern = Regex("""(?i)\bhttps?://[^\s<>"']+""")
-    private val trailingPunctuation = setOf('.', ',', ';', ':', '!', '?', ')', ']', '}')
+    private val trailingPunctuation = setOf('.', ',', ';', ':', '!', '?', ')', ']', '}', '*', '>')
 
     /** Finds a URL in the text shared by a browser, without including sentence punctuation. */
     fun extractUrl(text: String): String? {

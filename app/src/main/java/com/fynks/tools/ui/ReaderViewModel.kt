@@ -12,7 +12,9 @@ import com.fynks.tools.core.AppSettings
 import com.fynks.tools.core.LoadedDocument
 import com.fynks.tools.core.RecentEntry
 import com.fynks.tools.core.TextDecoding
+import com.fynks.tools.core.SafeHttpClient
 import com.fynks.tools.core.ThemeMode
+import com.fynks.tools.core.UrlSafety
 import com.fynks.tools.core.countWords
 import com.fynks.tools.data.DocumentStore
 import kotlinx.coroutines.CancellationException
@@ -29,8 +31,8 @@ import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
+import okhttp3.Request
 
 /**
  * Owns everything about the document being read: opening it (picker, share
@@ -87,16 +89,18 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun openUri(uri: Uri) {
-        val name = queryDisplayName(uri)
-        load(name, uri.toString()) {
+        load("Markdown file", uri.toString()) {
+            val name = queryDisplayName(uri)
             val text = readUriText(uri)
-            LoadPayload(text, store.importText(name, text))
+            LoadPayload(text, store.importText(name, text), displayName = name)
         }
     }
 
-    fun openPath(path: String, originalUri: String?) {
+    fun openPath(path: String, originalUri: String?, displayName: String? = null) {
         val file = File(path)
-        load(file.name.ifBlank { "Markdown file" }, originalUri) {
+        val name = displayName?.takeIf { it.isNotBlank() }
+            ?: file.name.ifBlank { "Markdown file" }
+        load(name, originalUri) {
             val text = TextDecoding.decode(readLimited(FileInputStream(file)))
             LoadPayload(text, file)
         }
@@ -147,7 +151,7 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
     // ---------------------------------------------------------------- recents
 
     fun removeRecent(entry: RecentEntry) {
-        val recents = store.removeRecent(entry.path)
+        val recents = store.removeRecent(entry.path, deleteFile = _ui.value.document?.path != entry.path)
         _ui.value = _ui.value.copy(recents = recents)
     }
 
@@ -162,7 +166,7 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
 
     // ------------------------------------------------------------------- load
 
-    private data class LoadPayload(val text: String, val file: File)
+    private data class LoadPayload(val text: String, val file: File, val displayName: String? = null)
 
     private fun load(name: String, originalUri: String?, loader: suspend () -> LoadPayload) {
         loadJob?.cancel()
@@ -176,7 +180,7 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
                     }
                 }
                 val document = LoadedDocument(
-                    name = name,
+                    name = payload.displayName ?: name,
                     path = payload.file.absolutePath,
                     originalUri = originalUri,
                     source = payload.text,
@@ -234,7 +238,7 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
             if (read <= 0) break
             total += read
             if (total > MAX_BYTES) {
-                throw IOException("That file is larger than 8 MB, so Tools won't open it.")
+                throw IOException("That file is larger than ${formatBytes(MAX_BYTES.toLong())}, so Tools won't open it.")
             }
             out.write(buffer, 0, read)
         }
@@ -243,38 +247,36 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private fun fetchMarkdown(url: String): String {
         // Redirects are followed manually so every hop passes the
-        // public-address check (UrlSafety) before it is fetched.
+        // public-address check (UrlSafety) before it is fetched. The shared
+        // client also re-checks DNS at connect time (SafeDns), so a checked
+        // host cannot be rebound to a private address.
         var current = url
         var redirects = 0
         while (true) {
-            if (!com.fynks.tools.core.UrlSafety.isSafeHttpUrl(current)) {
+            if (!UrlSafety.isSafeHttpUrl(current)) {
                 throw IOException("Couldn't download that link.")
             }
-            val connection = (URL(current).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8_000
-                readTimeout = 15_000
-                instanceFollowRedirects = false
-                setRequestProperty("User-Agent", "Tools/1.0 (Android)")
-                setRequestProperty("Accept", "text/markdown, text/plain;q=0.9, */*;q=0.5")
-            }
-            try {
-                val code = connection.responseCode
+            val request = Request.Builder()
+                .url(current)
+                .header("User-Agent", "Tools/1.0 (Android)")
+                .header("Accept", "text/markdown, text/plain;q=0.9, */*;q=0.5")
+                .build()
+            val redirectTo = SafeHttpClient.client.newCall(request).execute().use { response ->
+                val code = response.code
                 if (code in 300..399) {
-                    val location = connection.getHeaderField("Location")
+                    val location = response.header("Location")
                         ?: throw IOException("Couldn't download that link.")
                     if (++redirects > MAX_REDIRECTS) {
                         throw IOException("Couldn't download that link.")
                     }
-                    current = java.net.URI(current).resolve(location).toString()
-                    continue
+                    URI(current).resolve(location).toString()
+                } else {
+                    if (code !in 200..299) throw IOException("Couldn't download that link (HTTP $code).")
+                    val stream = response.body.byteStream()
+                    return TextDecoding.decode(stream.use { readLimited(it) })
                 }
-                if (code !in 200..299) throw IOException("Couldn't download that link (HTTP $code).")
-                val stream = connection.inputStream
-                    ?: throw IOException("Couldn't download that link.")
-                return TextDecoding.decode(stream.use { readLimited(it) })
-            } finally {
-                connection.disconnect()
             }
+            current = redirectTo ?: throw IOException("Couldn't download that link.")
         }
     }
 
@@ -291,9 +293,11 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
         val src = rawSrc.trim().trim('<', '>')
         if (src.isBlank()) return src
         val lower = src.lowercase()
-        if (lower.startsWith("http://") || lower.startsWith("https://") ||
-            lower.startsWith("data:") || lower.startsWith("blob:")
-        ) {
+        if (lower.startsWith("http://") || lower.startsWith("https://")) {
+            val host = runCatching { URI(src).host }.getOrNull()
+            return if (host == null || UrlSafety.isPrivateHost(host)) "" else src
+        }
+        if (lower.startsWith("data:") || lower.startsWith("blob:")) {
             return src
         }
         val clean = Uri.decode(src.substringBefore('#').substringBefore('?')).trim()
@@ -399,23 +403,35 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Turns a github.com/.../blob/... page link into its raw Markdown URL. */
+    /**
+     * Turns a github.com blob page link into the raw file URL by asking
+     * GitHub for it (?raw=true redirects to the raw content). The branch
+     * cannot be split from the path locally when the branch name itself
+     * contains slashes, so GitHub resolves it.
+     */
     private fun githubRawUrl(url: String): String? {
         val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return null
         if (!uri.host.equals("github.com", ignoreCase = true)) return null
-        val segments = uri.pathSegments.filter { it.isNotEmpty() }
-        if (segments.size < 5 || segments[2] != "blob") return null
-        val owner = segments[0]
-        val repo = segments[1]
-        val branch = segments[3]
-        val path = segments.drop(4).joinToString("/") { Uri.encode(it) }
-        return "https://raw.githubusercontent.com/$owner/$repo/$branch/$path"
+        if (!uri.path.orEmpty().contains("/blob/")) return null
+        if (url.contains("raw=true")) return url
+        val base = url.substringBefore('#')
+        return base + if (base.contains('?')) "&raw=true" else "?raw=true"
     }
 
     private fun friendlyError(e: Exception): String = when (e) {
-        is FileNotFoundException, is SecurityException ->
-            "That file is no longer available. It may have been moved or deleted."
-        is IOException -> e.message?.takeIf { it.isNotBlank() } ?: "Couldn't open that file."
+        is FileNotFoundException, is SecurityException -> "File no longer available."
+        is IOException -> {
+            // Only our own fixed messages pass through; raw exception text
+            // can leak resolved addresses and provider details.
+            val message = e.message?.takeIf { it.isNotBlank() }
+            if (message != null &&
+                (message.startsWith("Couldn't download") || message.startsWith("That file is larger"))
+            ) {
+                message
+            } else {
+                "Couldn't open that file."
+            }
+        }
         else -> "Something went wrong opening that file."
     }
 

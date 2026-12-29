@@ -3,7 +3,7 @@
     <string name="app_name">Tools</string>
     <string name="opening_picker">Opening keyboard picker…</string>
     <string name="tile_label">Keyboard</string>
-    <string name="tile_fallback_toast">Couldn\'t flip — opening chooser</string>
+    <string name="tile_fallback_toast">Couldn\'t flip. Opening chooser.</string>
     <string name="tile_state_switch_to">Switch to %1$s</string>
     <string name="tile_state_open_chooser">Open keyboard chooser</string>
 </resources>

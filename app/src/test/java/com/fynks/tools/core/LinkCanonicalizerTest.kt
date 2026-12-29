@@ -36,6 +36,18 @@ class LinkCanonicalizerTest {
     }
 
     @Test
+    fun stripsMarkdownClosersAfterSharedUrl() {
+        assertEquals(
+            "https://example.com/article",
+            LinkCanonicalizer.extractUrl("**https://example.com/article**")
+        )
+        assertEquals(
+            "https://example.com/article",
+            LinkCanonicalizer.extractUrl("> https://example.com/article>")
+        )
+    }
+
+    @Test
     fun rejectsNonWebAndMalformedUrls() {
         assertNull(LinkCanonicalizer.normalize("file:///tmp/example"))
         assertNull(LinkCanonicalizer.normalize("https://"))

@@ -32,7 +32,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && inputs.release_tag == '' }}
 
 jobs:
   build:
@@ -140,7 +140,7 @@ jobs:
       # cache (on by default in gradle.properties) plus setup-gradle's
       # build cache make repeat runs mostly up-to-date checks. Splitting
       # this into parallel jobs would recompile per job for little gain.
-      # APK only — no AAB is built or published.
+      # APK only. No AAB is built or published.
       - name: Build release artefacts
         env:
           RELEASE_TAG_INPUT: ${{ inputs.release_tag }}

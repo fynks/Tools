@@ -19,6 +19,22 @@ class UrlSafetyTest {
     }
 
     @Test
+    fun `cgnat and this-network literals are unsafe`() {
+        assertFalse(UrlSafety.isSafeHttpUrl("http://100.64.0.1/"))
+        assertFalse(UrlSafety.isSafeHttpUrl("http://100.127.255.255/"))
+        assertTrue(UrlSafety.isSafeHttpUrl("http://100.128.0.1/"))
+        assertFalse(UrlSafety.isSafeHttpUrl("http://0.1.2.3/"))
+    }
+
+    @Test
+    fun `ipv4 mapped ipv6 is judged by the embedded ipv4`() {
+        assertFalse(UrlSafety.isSafeHttpUrl("http://[::ffff:127.0.0.1]/"))
+        assertFalse(UrlSafety.isSafeHttpUrl("http://[::ffff:10.0.0.1]/"))
+        assertFalse(UrlSafety.isSafeHttpUrl("http://[::ffff:100.64.0.1]/"))
+        assertTrue(UrlSafety.isSafeHttpUrl("http://[::ffff:8.8.8.8]/"))
+    }
+
+    @Test
     fun `localhost and mdns names are unsafe`() {
         assertTrue(UrlSafety.isPrivateHost("localhost"))
         assertTrue(UrlSafety.isPrivateHost("printer.local"))

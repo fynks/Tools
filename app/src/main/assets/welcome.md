@@ -4,7 +4,7 @@ Tools renders Markdown as formatted text. Share a `.md` file here, or open one f
 
 ## Text
 
-Headings, **bold**, *italic*, ~~strikethrough~~, `inline code`, and [links](https://commonmark.org) render as selectable, searchable text. No WebView — CommonMark in, Compose out.
+Headings, **bold**, *italic*, ~~strikethrough~~, `inline code`, and [links](https://commonmark.org) render as selectable, searchable text. No WebView. CommonMark in, Compose out.
 
 - Lists, including nested items
 - Task lists you can tick while reading
@@ -41,4 +41,4 @@ Opened files are copied to private storage on this device and listed under Recen
 
 ## Links and Keyboard
 
-Share a link and it lands in the Links tab — unless it ends in `.md`, which opens here as a document. The Keyboard tab opens the system keyboard chooser; with root granted, it flips between SwiftKey and Gboard, as does the Quick Settings tile.
+Share a link and it lands in the Links tab, unless it ends in `.md`, which opens here as a document. The Keyboard tab opens the system keyboard chooser; with root granted, it flips between SwiftKey and Gboard, as does the Quick Settings tile.

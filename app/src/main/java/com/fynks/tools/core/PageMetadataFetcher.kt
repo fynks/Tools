@@ -1,28 +1,18 @@
 package com.fynks.tools.core
 
-import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import java.net.UnknownHostException
 import java.nio.charset.Charset
-import java.util.concurrent.TimeUnit
 
 /**
  * Fetches a bounded HTML response for card metadata. Call from a background
- * dispatcher. Every hop — initial URL and each redirect — must resolve to a
+ * dispatcher. Every hop, initial URL and each redirect, must resolve to a
  * public address ([UrlSafety]); private-network targets are refused.
  */
 class PageMetadataFetcher(
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(5, TimeUnit.SECONDS)
-        .readTimeout(8, TimeUnit.SECONDS)
-        .writeTimeout(5, TimeUnit.SECONDS)
-        .callTimeout(10, TimeUnit.SECONDS)
-        .followRedirects(true)
-        .dns(SafeDns)
-        .build()
+    private val client: OkHttpClient = SafeHttpClient.followingRedirects()
 ) {
     fun fetch(url: String): LinkMetadata? {
         return try {
@@ -57,10 +47,11 @@ class PageMetadataFetcher(
         var total = 0
         while (total < maxBytes) {
             val count = input.read(buffer, 0, minOf(buffer.size, maxBytes - total))
-            if (count < 0) break
-            if (count == 0) continue
+            if (count <= 0) break
             output.write(buffer, 0, count)
             total += count
+            // Metadata lives in <head>; stop there instead of reading the page.
+            if (String(buffer, 0, count, Charsets.ISO_8859_1).contains("</head>", ignoreCase = true)) break
         }
         return output.toByteArray()
     }
@@ -77,16 +68,5 @@ class PageMetadataFetcher(
 
     private companion object {
         const val MAX_BYTES = 512 * 1024
-    }
-}
-
-/** OkHttp DNS that refuses any lookup landing on a non-public address. */
-private object SafeDns : Dns {
-    override fun lookup(hostname: String): List<java.net.InetAddress> {
-        val addresses = Dns.SYSTEM.lookup(hostname)
-        if (addresses.any { !UrlSafety.isPublicAddress(it) }) {
-            throw UnknownHostException("Blocked non-public address for $hostname")
-        }
-        return addresses
     }
 }

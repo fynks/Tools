@@ -22,8 +22,8 @@ import com.fynks.tools.R
  * plus one retry is what reliably opens it.
  *
  * Focus is the signal for when the chooser opened and closed, but only after a
- * request has actually been made. Losing focus before then — to the notification
- * shade, a system dialog, or the screen turning off — says nothing about the
+ * request has actually been made. Losing focus before then, to the notification
+ * shade, a system dialog, or the screen turning off, says nothing about the
  * chooser, so [State.IDLE] is tracked separately from [State.PENDING].
  *
  * Do not add `noHistory`/`finishOnTaskLaunch`, and do not make the root view
@@ -73,7 +73,7 @@ class PickerActivity : Activity() {
                 failureToastShown = true
                 Toast.makeText(
                     this,
-                    "Couldn't open keyboard picker — enable at least two keyboards in Settings.",
+                    "Couldn't open keyboard picker. Enable at least two keyboards in Settings.",
                     Toast.LENGTH_SHORT
                 ).show()
             }

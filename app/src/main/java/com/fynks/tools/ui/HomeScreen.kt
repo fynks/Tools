@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -19,6 +20,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
@@ -41,6 +46,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalToolsPalette.current
+    var confirmClear by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -101,7 +107,7 @@ fun HomeScreen(
                 ) {
                     SectionLabel("RECENT")
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onClearRecents) {
+                    TextButton(onClick = { confirmClear = true }) {
                         Text(
                             text = "Clear",
                             style = TextStyle(
@@ -138,7 +144,50 @@ fun HomeScreen(
         }
 
     }
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            containerColor = palette.background,
+            title = {
+                Text(
+                    text = "Clear recents?",
+                    style = TextStyle(
+                        fontFamily = FontFamily.Serif,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 21.sp,
+                        color = palette.onBackground
+                    )
+                )
+            },
+            text = {
+                Text(
+                    text = "Imported copies will be deleted.",
+                    style = TextStyle(
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 14.sp,
+                        color = palette.secondary
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmClear = false
+                        onClearRecents()
+                    }
+                ) {
+                    Text("Clear", color = palette.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) {
+                    Text("Cancel", color = palette.secondary)
+                }
+            }
+        )
+    }
 }
+
 
 @Composable
 private fun RecentRow(

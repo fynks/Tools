@@ -44,7 +44,7 @@ import kotlinx.coroutines.flow.collectLatest
  * The Keyboard tab: HyperOS-Keyboard-Picker, inside Tools.
  *
  * Opening the chooser needs nothing (Android's own picker dialog); flipping
- * between SwiftKey and Gboard in one tap needs root and is opt-in — grant
+ * between SwiftKey and Gboard in one tap needs root and is opt-in, grant
  * Tools su access in KernelSU/Magisk and the flip uses it, nothing else.
  * Without root the same buttons fall back to the chooser.
  */
@@ -307,16 +307,16 @@ private fun requestAddTile(context: android.content.Context, showMessage: (Strin
                 // 2 unsupported (StatusBarManager, API 33).
                 val message = when (result) {
                     android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
-                        "Tile added — find it in Quick Settings"
+                        "Tile added. Find it in Quick Settings."
                     android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
                         "Tile already in Quick Settings"
                     2 -> "Tiles aren't supported here"
-                    else -> "Couldn't add tile — use Quick Settings edit mode."
+                    else -> "Couldn't add tile. Use Quick Settings edit mode."
                 }
                 showMessage(message)
             }
         )
     } catch (_: Exception) {
-        showMessage("Couldn't add tile — use Quick Settings edit mode.")
+        showMessage("Couldn't add tile. Use Quick Settings edit mode.")
     }
 }

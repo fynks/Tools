@@ -2,9 +2,9 @@
 
 One Android app, three tools. No account, nothing leaves the device.
 
-- **Read** — a Markdown reader (from Md). Open or share `.md` files, paste text, or share a link. Tools handles Markdown in the share sheet and "Open with".
-- **Links** — a link saver (from linked). Shared links are kept here; title, description, and favicon are fetched in the background. Search, manual add, duplicate detection, undoable delete, and HTML export included.
-- **Keyboard** — the keyboard chooser in one tap (from HyperOS-Keyboard-Picker), from the tab or Quick Settings tile. With root, it flips directly between SwiftKey and Gboard. Without root, it opens the chooser.
+- **Read**: a Markdown reader (from Md). Open or share `.md` files, paste text, or share a link. Tools handles Markdown in the share sheet and "Open with".
+- **Links**: a link saver (from linked). Shared links are kept here; title, description, and favicon are fetched in the background. Search, manual add, duplicate detection, undoable delete, and HTML export included.
+- **Keyboard**: the keyboard chooser in one tap (from HyperOS-Keyboard-Picker), from the tab or Quick Settings tile. With root, it flips directly between SwiftKey and Gboard. Without root, it opens the chooser.
 
 The design system is Md's: warm paper, serif reading text, hand-drawn icons, one activity, ViewModels, no navigation library, no WebView.
 
@@ -44,7 +44,7 @@ Local release builds are unsigned unless signing is set below.
 `.github/workflows/build.yml` (Ubuntu 26.04, JDK 25):
 
 - Every PR runs tests, lint, and a signed release build in one Gradle invocation. It verifies the APK and uploads it as `Tools-apk`.
-- A `v*` tag or manual `release_tag` publishes a GitHub Release with the APK and checksums. No AAB is built — Tools is sideloaded, not Play-distributed. Releases require the signing secrets and fail fast without them. The version comes from the tag: `v1.2.3` → `1.2.3` / `1002004`.
+- A `v*` tag or manual `release_tag` publishes a GitHub Release with the APK and checksums. No AAB is built. Tools is sideloaded, not Play-distributed. Releases require the signing secrets and fail fast without them. The version comes from the tag: `v1.2.3` → `1.2.3` / `1002004`.
 
 Signing (once): create a keystore outside the repo, base64-encode it, and add `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` as secrets. Local signed builds: set the `TOOLS_KEYSTORE_*` env vars, or use an untracked `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Never commit the keystore.
 
@@ -60,7 +60,7 @@ Signing (once): create a keystore outside the repo, base64-encode it, and add `A
 | `ui/LinksTab.kt`, `ui/LinksViewModel.kt` | linked library, dialogs, export |
 | `core/LinkCanonicalizer.kt`, `core/PageMetadata*.kt`, `core/HtmlExporter.kt` | URL rules, metadata, HTML export |
 | `ui/KeyboardTab.kt`, `ui/KeyboardViewModel.kt` | Current keyboard, chooser, flip, tile request |
-| `keyboard/PickerActivity.kt` | Chooser window; its timing/focus lifecycle is load-bearing — read the comments |
+| `keyboard/PickerActivity.kt` | Chooser window; its timing/focus lifecycle is load-bearing, so read the comments |
 | `keyboard/PickerTileService.kt`, `keyboard/KeyboardFlip.kt` | Quick Settings tile; optional root flip |
 | `core/ShareRouter.kt` | Document-or-link decision for shared text |
 | `data/DocumentStore.kt`, `data/LinkStore.kt` | Private storage: settings, recents, links |

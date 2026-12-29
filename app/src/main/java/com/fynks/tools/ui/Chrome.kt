@@ -52,10 +52,11 @@ import com.fynks.tools.BuildConfig
 import com.fynks.tools.core.AppSettings
 import com.fynks.tools.core.HeadingRef
 import com.fynks.tools.core.ThemeMode
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
 import java.util.Locale
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 // --------------------------------------------------------------- top bars
@@ -157,16 +158,15 @@ fun PaperCard(
 /** "Today" / "Yesterday" / "12 Mar" (or with year) for list rows. */
 internal fun relativeDayLabel(millis: Long, includeYear: Boolean): String {
     if (millis <= 0L) return ""
-    fun sameDay(a: Calendar, b: Calendar): Boolean =
-        a.get(Calendar.YEAR) == b.get(Calendar.YEAR) &&
-            a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
-    val day = Calendar.getInstance().apply { timeInMillis = millis }
-    val today = Calendar.getInstance()
-    if (sameDay(day, today)) return "Today"
-    val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
-    if (sameDay(day, yesterday)) return "Yesterday"
-    val pattern = if (includeYear) "d MMM yyyy" else "d MMM"
-    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis))
+    val date = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
+    val today = LocalDate.now()
+    return when (date) {
+        today -> "Today"
+        today.minusDays(1) -> "Yesterday"
+        else -> date.format(
+            DateTimeFormatter.ofPattern(if (includeYear) "d MMM yyyy" else "d MMM", Locale.getDefault())
+        )
+    }
 }
 
 /** "512 B" / "1.5 KB" / "2.0 MB" for file metadata rows. */

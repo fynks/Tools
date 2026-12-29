@@ -45,8 +45,8 @@ import kotlinx.coroutines.launch
 
 /**
  * App shell: one scaffold, the Tools bottom bar, one snackbar host, and the
- * three tabs. Md's rule still holds — no navigation library, one activity,
- * state in ViewModels — extended from two screens to three tabs.
+ * three tabs. Md's rule still holds, no navigation library, one activity,
+ * state in ViewModels, extended from two screens to three tabs.
  *
  * The bottom bar hides while a document is open: reading is full-screen,
  * and back returns to the library (Md behaviour).
