@@ -41,6 +41,10 @@ class ShareRouterTest {
             ShareDestination.LINK,
             ShareRouter.classify("Example article\nhttps://example.com/article")
         )
+        assertEquals(
+            ShareDestination.LINK,
+            ShareRouter.classify("Example article\n\nhttps://example.com/article")
+        )
     }
 
     @Test

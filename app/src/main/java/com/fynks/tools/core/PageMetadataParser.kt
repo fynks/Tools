@@ -1,7 +1,6 @@
 package com.fynks.tools.core
 
 import org.jsoup.Jsoup
-import java.net.URI
 
 /** Extracts the small set of page metadata used by linked cards. */
 object PageMetadataParser {
@@ -10,22 +9,10 @@ object PageMetadataParser {
         val title = meta(document, "og:title", "twitter:title")
             ?: document.title().trim().takeIf { it.isNotEmpty() }
         val description = meta(document, "og:description", "twitter:description", "description")
-        val faviconUrl = sequenceOf(
-            "link[rel~=icon]",
-            "link[rel=apple-touch-icon]",
-            "link[rel=apple-touch-icon-precomposed]"
-        ).mapNotNull { selector ->
-            document.select(selector).firstNotNullOfOrNull { element ->
-                element.attr("href").trim().takeIf { it.isNotEmpty() }
-            }
-        }.mapNotNull { href -> resolveHttpUrl(baseUrl, href) }
-            .firstOrNull()
-            ?: resolveHttpUrl(baseUrl, "/favicon.ico")
 
         return LinkMetadata(
             title = clean(title, 160),
-            description = clean(description, 300),
-            faviconUrl = faviconUrl
+            description = clean(description, 300)
         )
     }
 
@@ -38,21 +25,6 @@ object PageMetadataParser {
             }?.let { return it.attr("content").trim() }
         }
         return null
-    }
-
-    private fun resolveHttpUrl(baseUrl: String, value: String): String? {
-        if (value.isBlank() || value.startsWith("data:", ignoreCase = true)) return null
-        return try {
-            val resolved = URI(baseUrl).resolve(value.trim()).toString()
-            LinkCanonicalizer.normalize(resolved)
-                ?.takeIf {
-                    it.length <= 2048 &&
-                        (it.startsWith("http://", ignoreCase = true) ||
-                            it.startsWith("https://", ignoreCase = true))
-                }
-        } catch (_: Exception) {
-            null
-        }
     }
 
     private fun clean(value: String?, maxLength: Int): String? {

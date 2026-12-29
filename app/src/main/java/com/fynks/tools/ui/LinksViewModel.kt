@@ -84,6 +84,7 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val title = intent.getCharSequenceExtra(Intent.EXTRA_TITLE)?.toString()
+            ?: intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString()
         saveDraft(LinkCanonicalizer.fromShared(text, title), fromShare = true)
     }
 
