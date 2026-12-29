@@ -120,6 +120,9 @@ android {
     lint {
         abortOnError = true
         checkReleaseBuilds = true
+        // Linting third-party dependencies costs minutes and has never
+        // produced an actionable finding for this app; analyse our code.
+        checkDependencies = false
         // Descriptive text is set through Compose semantics, and the app has
         // no translatable UI surfaces beyond the launcher-config strings.
         disable += setOf("MissingTranslation", "ExtraTranslation")

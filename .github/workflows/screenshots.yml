@@ -59,8 +59,9 @@ jobs:
             ${{ steps.sdk.outputs.home }}/build-tools/37.0.0
             ${{ steps.sdk.outputs.home }}/emulator
             ${{ steps.sdk.outputs.home }}/system-images/android-35
+            ${{ steps.sdk.outputs.home }}/platform-tools
             ${{ steps.sdk.outputs.home }}/licenses
-          key: android-emulator-35-37.2-1-${{ runner.os }}-${{ runner.arch }}
+          key: android-emulator-35-37.2-2-${{ runner.os }}-${{ runner.arch }}
 
       - name: Install Android SDK packages
         if: steps.sdk-cache.outputs.cache-hit != 'true'
@@ -68,53 +69,66 @@ jobs:
           set -euo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-37.2" "build-tools;37.0.0" \
-            "emulator" "system-images;android-35;google_apis;x86_64"
+          sdkmanager "platforms;android-37.2" "platforms;android-35" "build-tools;37.0.0" \
+            "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
 
       - name: Build debug APK
         run: ./gradlew --no-daemon --parallel --build-cache --console=plain :app:assembleDebug
 
+      # Boot the emulator manually instead of via the emulator-runner
+      # action: when boot fails we get the emulator's own log in the step
+      # output instead of an opaque "device not found" retry loop.
+      # -accel off keeps this working on runners without usable KVM.
+      - name: Boot emulator
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          yes | avdmanager --verbose create avd -n shots -k "system-images;android-35;google_apis;x86_64" --device "pixel_6" --force
+          nohup emulator -avd shots -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -camera-back none -accel off > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          echo "ANDROID_SERIAL=emulator-5554" >> "$GITHUB_ENV"
+          adb wait-for-device
+          for i in $(seq 1 120); do
+            BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            [ "$BOOTED" = "1" ] && break
+            if [ "$i" = "120" ]; then
+              echo "::error::Emulator did not finish booting"
+              tail -n 100 "$RUNNER_TEMP/emulator.log" || true
+              adb devices || true
+              exit 1
+            fi
+            sleep 5
+          done
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          echo "Emulator booted."
+
       - name: Capture screenshots
-        uses: reactivecircus/android-emulator-runner@v2.38.0
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -camera-back none
-          script: |
-            set -euo pipefail
-            adb wait-for-device
-            for i in $(seq 1 60); do
-              BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-              [ "$BOOTED" = "1" ] && break
-              sleep 5
-            done
-            adb shell settings put global window_animation_scale 0
-            adb shell settings put global transition_animation_scale 0
-            adb shell settings put global animator_duration_scale 0
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            mkdir -p screenshots
-            capture() {
-              NAME="$1"; shift
-              adb shell am start -W -n com.fynks.tools/.MainActivity "$@"
-              sleep 4
-              FOCUS="$(adb shell dumpsys activity activities | grep -m1 topResumedActivity || true)"
-              case "$FOCUS" in
-                *com.fynks.tools*) ;;
-                *) echo "Expected Tools in foreground for ${NAME}, got: ${FOCUS}" >&2; exit 1 ;;
-              esac
-              adb exec-out screencap -p > "screenshots/${NAME}.png"
-              test -s "screenshots/${NAME}.png"
-              echo "captured ${NAME}.png"
-            }
-            capture 01-read
-            capture 02-links --es com.fynks.tools.extra.TAB links
-            capture 03-keyboard --es com.fynks.tools.extra.TAB keyboard
-            WELCOME="$(printf '# Welcome to Tools\n\nTools renders **Markdown** as formatted text.\n\n- Share a `.md` file here\n- Search, contents and source view included\n\n> A blockquote, for the welcome guide.')"
-            capture 04-reader -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$WELCOME"
-            ls -lh screenshots
+        run: |
+          set -euo pipefail
+          adb install -r app/build/outputs/apk/debug/app-debug.apk
+          mkdir -p screenshots
+          capture() {
+            NAME="$1"; shift
+            adb shell am start -W -n com.fynks.tools/.MainActivity "$@"
+            sleep 4
+            FOCUS="$(adb shell dumpsys activity activities | grep -m1 topResumedActivity || true)"
+            case "$FOCUS" in
+              *com.fynks.tools*) ;;
+              *) echo "Expected Tools in foreground for ${NAME}, got: ${FOCUS}" >&2; exit 1 ;;
+            esac
+            adb exec-out screencap -p > "screenshots/${NAME}.png"
+            test -s "screenshots/${NAME}.png"
+            echo "captured ${NAME}.png"
+          }
+          capture 01-read
+          capture 02-links --es com.fynks.tools.extra.TAB links
+          capture 03-keyboard --es com.fynks.tools.extra.TAB keyboard
+          WELCOME="$(printf '# Welcome to Tools\n\nTools renders **Markdown** as formatted text.\n\n- Share a `.md` file here\n- Search, contents and source view included\n\n> A blockquote, for the welcome guide.')"
+          capture 04-reader -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$WELCOME"
+          ls -lh screenshots
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v7.0.2
