@@ -1,6 +1,9 @@
 package com.fynks.tools.ui
 
-import android.app.Activity
+import android.graphics.Color as AndroidColor
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -9,7 +12,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
@@ -18,13 +22,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.view.WindowCompat
 import com.fynks.tools.core.ThemeMode
 
 /**
  * The Tools palette (from Md): warm paper, ink text, hairline rules. No gradients,
  * no glass, and no accent colour competing with the document.
  */
+@Immutable
 data class ToolsPalette(
     val background: Color,
     val surface: Color,
@@ -175,16 +179,21 @@ fun ToolsTheme(themeMode: ThemeMode, content: @Composable () -> Unit) {
         )
     }
 
-    // The platform splash theme is light in values/ and dark in values-night/;
-    // when the user forces a theme in-app, keep the system-bar icon tint in
-    // sync so dark mode never gets invisible (black-on-black) status icons.
+    // Keep Android 15 edge-to-edge system bar icon contrast in sync with
+    // in-app theme overrides (System / Light / Dark).
     val view = LocalView.current
     if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as? Activity)?.window ?: return@SideEffect
-            val controller = WindowCompat.getInsetsController(window, view)
-            controller.isAppearanceLightStatusBars = !dark
-            controller.isAppearanceLightNavigationBars = !dark
+        DisposableEffect(dark) {
+            val activity = view.context as? ComponentActivity
+            val style = SystemBarStyle.auto(
+                lightScrim = AndroidColor.TRANSPARENT,
+                darkScrim = AndroidColor.TRANSPARENT
+            ) { dark }
+            activity?.enableEdgeToEdge(
+                statusBarStyle = style,
+                navigationBarStyle = style
+            )
+            onDispose {}
         }
     }
 

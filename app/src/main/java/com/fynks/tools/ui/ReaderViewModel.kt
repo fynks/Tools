@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.fynks.tools.core.AppSettings
@@ -42,6 +43,7 @@ import java.net.URI
  */
 class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
 
+    @Immutable
     data class UiState(
         val document: LoadedDocument? = null,
         val showDocument: Boolean = false,
@@ -344,17 +346,6 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
             .trim()
         val name = cleaned.take(52).trim()
         return if (name.isEmpty()) "Shared text" else name
-    }
-
-    private fun urlDisplayName(url: String): String {
-        val segment = runCatching { Uri.parse(url).lastPathSegment }.getOrNull()
-            ?.let { Uri.decode(it) }
-        val cleaned = segment?.substringAfterLast('/')?.trim().orEmpty()
-        return when {
-            cleaned.isNotEmpty() && cleaned.contains('.') -> cleaned
-            cleaned.isNotEmpty() -> "$cleaned.md"
-            else -> "Shared document.md"
-        }
     }
 
     private fun friendlyError(e: Exception): String = when (e) {

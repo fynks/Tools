@@ -3,7 +3,7 @@
 One Android app, three tools. No account, nothing leaves the device.
 
 - **Read**: a Markdown reader (from Md). Open or share local `.md` files, or paste text. Tools handles Markdown in the share sheet and "Open with". URLs always go to Links.
-- **Links**: a link saver (from linked). Shared links are kept here; title, description, and favicon are fetched in the background. Search, manual add, duplicate detection, undoable delete, and HTML export included.
+- **Links**: a link saver (from linked). Shared links are kept here; title and description are fetched in the background. Search, manual add, duplicate detection, undoable delete, and HTML export included.
 - **Keyboard**: the keyboard chooser in one tap (from HyperOS-Keyboard-Picker), from the tab or Quick Settings tile. With root, it flips directly between SwiftKey and Gboard. Without root, it opens the chooser.
 
 The design system is Md's: warm paper, serif reading text, hand-drawn icons, one activity, ViewModels, no navigation library, no WebView.

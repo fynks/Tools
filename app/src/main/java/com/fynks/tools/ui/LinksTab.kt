@@ -19,8 +19,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -46,14 +46,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -63,7 +60,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import com.fynks.tools.core.HtmlExporter
 import com.fynks.tools.core.LinkCanonicalizer
 import com.fynks.tools.core.SavedLink
@@ -71,8 +67,8 @@ import com.fynks.tools.core.SavedLink
 /**
  * The Links tab: linked's library, search, add/delete flows, metadata cards
  * and HTML export, drawn in Md's visual language (warm paper, hairline
- * rules, serif headlines). Cards show only favicon, title, description, and
- * the link URL.
+ * rules, serif headlines). Cards show only title, description, and the link
+ * URL.
  */
 @Composable
 fun LinksTab(
@@ -131,7 +127,7 @@ fun LinksTab(
 
         val visibleLinks = remember(state.links, state.query) { state.visibleLinks }
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().imePadding(),
             contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 30.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -216,11 +212,12 @@ fun LinksTab(
                     }
                 }
             } else {
-                items(visibleLinks, key = { it.id }) { link ->
+                items(visibleLinks, key = { it.id }, contentType = { "link" }) { link ->
                     LinkCard(
                         link = link,
                         onOpen = { openLink(link) },
-                        onDelete = { viewModel.requestDeleteLink(link) }
+                        onDelete = { viewModel.requestDeleteLink(link) },
+                        modifier = Modifier.animateItem()
                     )
                 }
 
@@ -370,11 +367,12 @@ private fun LinkSearchField(
 private fun LinkCard(
     link: SavedLink,
     onOpen: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val palette = LocalToolsPalette.current
     PaperCard(
-        modifier = Modifier.combinedClickable(
+        modifier = modifier.combinedClickable(
             onClickLabel = "Open link",
             onLongClickLabel = "Delete link",
             onClick = onOpen,
@@ -385,24 +383,12 @@ private fun LinkCard(
             modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            val faviconUrl = link.faviconUrl
-            if (!faviconUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = faviconUrl,
-                    contentDescription = null,
-                    modifier = Modifier.padding(top = 2.dp).size(20.dp).clip(RoundedCornerShape(4.dp)),
-                    contentScale = ContentScale.Fit,
-                    placeholder = ColorPainter(Color.Transparent),
-                    error = ColorPainter(Color.Transparent)
-                )
-            } else {
-                AppIcon(
-                    AppIconKind.LINK,
-                    tint = palette.secondary,
-                    size = 20.dp,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-            }
+            AppIcon(
+                AppIconKind.LINK,
+                tint = palette.secondary,
+                size = 20.dp,
+                modifier = Modifier.padding(top = 2.dp)
+            )
             Column(Modifier.weight(1f)) {
                 Text(
                     text = link.title,

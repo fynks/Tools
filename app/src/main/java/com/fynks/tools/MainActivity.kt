@@ -80,24 +80,24 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleSend(intent: Intent) {
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()
+        if (!text.isNullOrEmpty() && ShareRouter.classify(text) == ShareDestination.LINK) {
+            // Browsers (e.g. Chrome) attach a preview thumbnail URI in clipData
+            // for the Android Sharesheet alongside EXTRA_TEXT when sharing a link.
+            // Classify link text before checking stream/clipData URIs.
+            linksViewModel.onIntent(intent)
+            toolsViewModel.openTabByName("links")
+            return
+        }
         if (streamUri(intent) != null) {
             // A shared file is always a document.
             readerViewModel.onIntent(intent)
             toolsViewModel.openTabByName("read")
             return
         }
-        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()
         if (text.isNullOrEmpty()) return
-        when (ShareRouter.classify(text)) {
-            ShareDestination.READER_TEXT -> {
-                readerViewModel.openSharedText(text)
-                toolsViewModel.openTabByName("read")
-            }
-            ShareDestination.LINK -> {
-                linksViewModel.onIntent(intent)
-                toolsViewModel.openTabByName("links")
-            }
-        }
+        readerViewModel.openSharedText(text)
+        toolsViewModel.openTabByName("read")
     }
 
     private fun handleView(intent: Intent) {

@@ -36,13 +36,13 @@ object ShareRouter {
         val url = LinkCanonicalizer.extractUrl(trimmed) ?: return ShareDestination.READER_TEXT
         if (looksLikeMarkdown(trimmed)) return ShareDestination.READER_TEXT
 
-        val lines = trimmed.lines()
-        val urlLine = lines.indexOfFirst { LinkCanonicalizer.extractUrl(it) != null }
+        val nonBlankLines = trimmed.lines().filter { it.isNotBlank() }
+        val urlLine = nonBlankLines.indexOfFirst { LinkCanonicalizer.extractUrl(it) != null }
         val afterUrl = trimmed.substring(trimmed.indexOf(url) + url.length).trim()
         // A link share is a title (and at most a word or two) around the URL:
-        // "Title\nhttps://…", "Read this: https://…". A note argues after its
-        // links, so substantial text after the URL means document.
-        val shortShare = lines.size <= 3 && urlLine in 0..1 && afterUrl.length <= MAX_AFTER_URL_CHARS
+        // "Title\nhttps://…", "Title\n\nhttps://…", "Read this: https://…".
+        // A note argues after its links, so substantial text after the URL means document.
+        val shortShare = nonBlankLines.size <= 3 && urlLine in 0..1 && afterUrl.length <= MAX_AFTER_URL_CHARS
         return if (shortShare) ShareDestination.LINK else ShareDestination.READER_TEXT
     }
 
