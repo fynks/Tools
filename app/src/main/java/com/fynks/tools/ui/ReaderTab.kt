@@ -1,0 +1,464 @@
+package com.fynks.tools.ui
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import com.fynks.tools.core.LoadedDocument
+import com.fynks.tools.core.containsQuery
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * The Read tab: Md's library and reader, unchanged in behaviour. Sandboxed
+ * inside the Tools scaffold: the app-level shell owns the bottom bar and
+ * snackbar, this tab owns document state (search, contents, source mode).
+ */
+@Composable
+fun ReaderTab(
+    viewModel: ReaderViewModel,
+    ui: ReaderViewModel.UiState,
+    onSettings: () -> Unit,
+    showMessage: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalToolsPalette.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val document = ui.document
+    val showDocument = ui.showDocument && document != null
+
+    var showToc by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var searchOpen by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var currentMatch by remember { mutableIntStateOf(-1) }
+
+    val previewState = rememberLazyListState()
+    val sourceState = rememberLazyListState()
+
+    val filePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) viewModel.openUri(uri)
+    }
+
+    // New document: start at the top with a clean search. Resets come first:
+    // scrollToItem suspends until its list is composed, which for the hidden
+    // mode (source while reading) may be a long time.
+    LaunchedEffect(document?.path) {
+        searchOpen = false
+        query = ""
+        showToc = false
+        previewState.scrollToItem(0)
+        sourceState.scrollToItem(0)
+    }
+    LaunchedEffect(query, document?.path, ui.sourceMode) {
+        currentMatch = -1
+    }
+
+    val sourceLines = remember(document?.source) {
+        document?.source?.split("\n") ?: emptyList()
+    }
+    val matches = remember(document, query, ui.sourceMode, sourceLines) {
+        when {
+            document == null || query.isBlank() -> emptyList()
+            ui.sourceMode -> sourceLines.indices.filter {
+                sourceLines[it].contains(query, ignoreCase = true)
+            }
+            else -> document.blocks.indices.filter { document.blocks[it].containsQuery(query) }
+        }
+    }
+
+    fun scrollToMatch(position: Int) {
+        val target = matches.getOrNull(position) ?: return
+        scope.launch {
+            if (ui.sourceMode) {
+                sourceState.animateScrollToItem(target, -24)
+            } else {
+                previewState.animateScrollToItem(target + 1, -24)
+            }
+        }
+    }
+
+    fun goToMatch(delta: Int) {
+        if (matches.isEmpty()) return
+        currentMatch = if (currentMatch < 0) {
+            if (delta >= 0) 0 else matches.lastIndex
+        } else {
+            (currentMatch + delta + matches.size) % matches.size
+        }
+        scrollToMatch(currentMatch)
+    }
+
+    fun shareDocument() {
+        val current = ui.document ?: return
+        scope.launch {
+            try {
+                val uri = withContext(Dispatchers.IO) {
+                    val dir = File(context.cacheDir, "shared").apply { mkdirs() }
+                    val safeName = current.name
+                        .replace(Regex("[^A-Za-z0-9._-]+"), "_")
+                        .ifBlank { "document.md" }
+                    val target = File(dir, if (safeName.endsWith(".md", ignoreCase = true)) safeName else "$safeName.md")
+                    target.writeText(current.source)
+                    FileProvider.getUriForFile(context, "${context.packageName}.files", target)
+                }
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/markdown"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_SUBJECT, current.name)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(sendIntent, "Share file"))
+            } catch (_: Exception) {
+                showMessage("Couldn't share that file.")
+            }
+        }
+    }
+
+    fun openLink(raw: String) {
+        val uri = runCatching { Uri.parse(raw.trim()) }.getOrNull() ?: return
+        val scheme = uri.scheme?.lowercase()
+        if (scheme == null) {
+            showMessage("That link points inside this document.")
+            return
+        }
+        try {
+            if (scheme == "http" || scheme == "https") {
+                androidx.browser.customtabs.CustomTabsIntent.Builder().build().launchUrl(context, uri)
+            } else {
+                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+            }
+        } catch (_: ActivityNotFoundException) {
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+            } catch (_: Exception) {
+                showMessage("No app can open that link.")
+            }
+        } catch (_: Exception) {
+            showMessage("No app can open that link.")
+        }
+    }
+
+    BackHandler(enabled = searchOpen || (showDocument && !showToc)) {
+        if (searchOpen) {
+            searchOpen = false
+            query = ""
+        } else {
+            viewModel.backToLibrary()
+        }
+    }
+
+    val activeListState = if (ui.sourceMode) sourceState else previewState
+    val progress by remember(activeListState, document?.blocks?.size, ui.sourceMode, sourceLines.size) {
+        derivedStateOf {
+            val total = activeListState.layoutInfo.totalItemsCount
+            if (total <= 1) {
+                0f
+            } else {
+                (activeListState.firstVisibleItemIndex.toFloat() / (total - 1).toFloat())
+                    .coerceIn(0f, 1f)
+            }
+        }
+    }
+
+    Column(modifier = modifier.fillMaxSize().background(palette.background)) {
+        if (showDocument && document != null) {
+            ReaderTopBar(
+                title = document.name,
+                showTocButton = document.headings.isNotEmpty(),
+                menuExpanded = menuOpen,
+                onBack = { viewModel.backToLibrary() },
+                onToc = { showToc = true },
+                onSearch = { searchOpen = true },
+                onShare = { shareDocument() },
+                onMoreClick = { menuOpen = true },
+                onDismissMenu = { menuOpen = false },
+                menuContent = {
+                    DropdownMenuItem(
+                        text = { Text("Open a file…") },
+                        onClick = {
+                            menuOpen = false
+                            filePicker.launch(arrayOf("*/*"))
+                        }
+                    )
+                    if (document.name != "Welcome to Tools.md") {
+                        DropdownMenuItem(
+                            text = { Text("Welcome guide") },
+                            onClick = {
+                                menuOpen = false
+                                viewModel.openWelcome()
+                            }
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text("Settings") },
+                        onClick = {
+                            menuOpen = false
+                            onSettings()
+                        }
+                    )
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text("Copy Markdown") },
+                        onClick = {
+                            menuOpen = false
+                            copyPlainText(context, document.source, "Markdown")
+                            showMessage("Markdown copied.")
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Share") },
+                        onClick = {
+                            menuOpen = false
+                            shareDocument()
+                        }
+                    )
+                },
+                bottom = {
+                    Column(Modifier.fillMaxWidth()) {
+                        if (searchOpen) {
+                            SearchBar(
+                                query = query,
+                                onQueryChange = { query = it },
+                                matchCount = matches.size,
+                                currentMatch = currentMatch.coerceAtLeast(0),
+                                onNext = { goToMatch(1) },
+                                onPrevious = { goToMatch(-1) },
+                                onClose = {
+                                    searchOpen = false
+                                    query = ""
+                                }
+                            )
+                        } else {
+                            SegmentedControl(
+                                labels = listOf("Read", "Source"),
+                                selectedIndex = if (ui.sourceMode) 1 else 0,
+                                onSelect = { viewModel.setSourceMode(it == 1) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 48.dp, vertical = 8.dp)
+                            )
+                        }
+                        Box(Modifier.fillMaxWidth().height(2.dp)) {
+                            if (progress > 0f) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth(progress)
+                                        .fillMaxHeight()
+                                        .background(palette.onBackground.copy(alpha = 0.7f))
+                                )
+                            }
+                        }
+                    }
+                }
+            )
+        } else {
+            BrandTopBar(onSettings = onSettings)
+        }
+
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            if (showDocument && document != null) {
+                // Keying by path drops per-document UI state (task ticks,
+                // code/table scroll positions) when the file changes; the
+                // list states themselves live above this and are reset
+                // explicitly in the LaunchedEffect on document.path.
+                key(document.path ?: document.name) {
+                    DocumentScreen(
+                        document = document,
+                        sourceMode = ui.sourceMode,
+                        fontSizeSp = ui.settings.fontSize,
+                        query = query,
+                        previewState = previewState,
+                        sourceState = sourceState,
+                        onOpenLink = { openLink(it) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            } else {
+                HomeScreen(
+                    recents = ui.recents,
+                    onOpenFile = { filePicker.launch(arrayOf("*/*")) },
+                    onOpenWelcome = { viewModel.openWelcome() },
+                    onOpenRecent = { entry -> viewModel.openPath(entry.path, entry.originalUri, entry.name) },
+                    onRemoveRecent = { entry -> viewModel.removeRecent(entry) },
+                    onClearRecents = { viewModel.clearRecents() },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            if (ui.loading) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(palette.onBackground.copy(alpha = 0.55f))
+                )
+            }
+        }
+    }
+
+    if (showToc && document != null) {
+        TocSheet(
+            headings = document.headings,
+            onPick = { heading ->
+                showToc = false
+                if (ui.sourceMode) viewModel.setSourceMode(false)
+                scope.launch {
+                    delay(60)
+                    previewState.animateScrollToItem(heading.blockIndex + 1, -24)
+                }
+            },
+            onDismiss = { showToc = false }
+        )
+    }
+}
+
+@Composable
+private fun DocumentScreen(
+    document: LoadedDocument,
+    sourceMode: Boolean,
+    fontSizeSp: Int,
+    query: String,
+    previewState: LazyListState,
+    sourceState: LazyListState,
+    onOpenLink: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalToolsPalette.current
+    if (sourceMode) {
+        SourceView(
+            source = document.source,
+            listState = sourceState,
+            fontSizeSp = fontSizeSp,
+            query = query,
+            modifier = modifier
+        )
+        return
+    }
+
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    LazyColumn(
+        state = previewState,
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = 4.dp, bottom = bottomInset + 44.dp)
+    ) {
+        item(key = "meta") {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    Modifier
+                        .widthIn(max = 680.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp)
+                ) {
+                    Text(
+                        text = document.name.uppercase(),
+                        modifier = Modifier.padding(top = 16.dp),
+                        style = TextStyle(
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 10.5.sp,
+                            letterSpacing = 1.4.sp,
+                            color = palette.secondary
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    val wordLabel = if (document.wordCount == 1) "word" else "words"
+                    Text(
+                        text = "${formatBytes(document.sizeBytes)} · ${document.wordCount} $wordLabel · ${document.readingMinutes} min read",
+                        modifier = Modifier.padding(top = 5.dp, bottom = 14.dp),
+                        style = TextStyle(
+                            fontFamily = FontFamily.SansSerif,
+                            fontSize = 12.sp,
+                            color = palette.secondary
+                        )
+                    )
+                }
+            }
+        }
+
+        if (document.blocks.isEmpty()) {
+            item(key = "empty") {
+                Box(
+                    Modifier.fillMaxWidth().padding(top = 48.dp, start = 24.dp, end = 24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Empty file.",
+                        style = TextStyle(
+                            fontFamily = FontFamily.Serif,
+                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                            fontSize = 16.sp,
+                            color = palette.secondary
+                        )
+                    )
+                }
+            }
+        } else {
+            itemsIndexed(document.blocks, key = { index, _ -> index }) { _, block ->
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Column(
+                        Modifier
+                            .widthIn(max = 680.dp)
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp)
+                    ) {
+                        BlockView(
+                            block = block,
+                            fontSizeSp = fontSizeSp,
+                            query = query,
+                            onOpenLink = onOpenLink
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
