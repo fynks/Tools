@@ -2,10 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Loading a document's remote (https) images, fetching an explicitly
-         shared https Markdown link, and reading page metadata for links the
-         user chooses to save. Tools has no accounts, analytics or other
-         network traffic. -->
+    <!-- HTTP stays enabled for links and documents the user explicitly
+         shares or opens. App-started fetches refuse loopback, LAN and
+         link-local targets (see UrlSafety). No accounts or analytics. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 

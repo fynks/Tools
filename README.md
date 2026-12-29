@@ -39,8 +39,6 @@ sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
 
 Release builds are unsigned unless signing is configured (below). That is expected locally.
 
-No direct network access to JDK/SDK/Maven? `.github/workflows/tools.yml` fetches them on a runner, warms the Gradle cache with a full build, and commits the bundle under `.ci-tools/`; reassemble it to build fully `--offline` (instructions in the workflow header). Drop that commit before merging.
-
 ## CI and releases
 
 `.github/workflows/build.yml` (Ubuntu 26.04, JDK 25):
