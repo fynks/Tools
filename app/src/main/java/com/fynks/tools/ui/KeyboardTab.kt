@@ -21,15 +21,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -41,8 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import com.fynks.tools.core.AppSettings
-import com.fynks.tools.core.ThemeMode
 import com.fynks.tools.keyboard.PickerActivity
 import com.fynks.tools.keyboard.PickerTileService
 import kotlinx.coroutines.flow.collectLatest
@@ -59,16 +52,12 @@ import kotlinx.coroutines.flow.collectLatest
 fun KeyboardTab(
     viewModel: KeyboardViewModel,
     state: KeyboardUiState,
-    settings: AppSettings,
-    onThemeMode: (ThemeMode) -> Unit,
-    onFontSize: (Int) -> Unit,
-    onRestoreLastFile: (Boolean) -> Unit,
+    onSettings: () -> Unit,
     showMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalToolsPalette.current
     val context = LocalContext.current
-    var showSettings by remember { mutableStateOf(false) }
 
     fun openChooser() {
         try {
@@ -94,48 +83,26 @@ fun KeyboardTab(
     }
 
     Column(modifier = modifier.fillMaxSize().background(palette.background)) {
-        BrandTopBar(onSettings = { showSettings = true })
+        BrandTopBar(onSettings = onSettings)
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 30.dp)
         ) {
             item {
-                Text(
-                    text = "Your keyboard, one tap away.",
-                    style = TextStyle(
-                        fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 31.sp,
-                        lineHeight = 38.sp,
-                        color = palette.onBackground
-                    )
-                )
+                ScreenHeadline("Your keyboard, one tap away.")
             }
             item {
-                Text(
-                    text = "Open Android's keyboard chooser from here, or flip between SwiftKey and Gboard with the Quick Settings tile.",
-                    modifier = Modifier.padding(top = 10.dp, bottom = 22.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
-                        color = palette.secondary
-                    )
+                ScreenSubhead(
+                    text = "Open the system keyboard chooser, or flip between SwiftKey and Gboard from the Quick Settings tile.",
+                    modifier = Modifier.padding(top = 10.dp, bottom = 22.dp)
                 )
             }
 
             item {
                 SectionLabel("CURRENT KEYBOARD")
                 Spacer(Modifier.height(10.dp))
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    color = palette.surface,
-                    border = BorderStroke(1.dp, palette.outline),
-                    tonalElevation = 0.dp,
-                    shadowElevation = 0.dp
-                ) {
+                PaperCard {
                     Column(Modifier.padding(16.dp)) {
                         Text(
                             text = state.currentLabel?.takeIf { it.isNotBlank() } ?: "Unknown",
@@ -199,7 +166,7 @@ fun KeyboardTab(
                 Spacer(Modifier.height(26.dp))
                 SectionLabel("QUICK FLIP · OPTIONAL ROOT")
                 Text(
-                    text = "Flip straight between SwiftKey and Gboard — no chooser — when Tools has root (KernelSU/Magisk). Without root this still opens the chooser.",
+                    text = "With root (KernelSU/Magisk), flip directly between SwiftKey and Gboard. Without root, this opens the chooser.",
                     modifier = Modifier.padding(top = 10.dp, bottom = 16.dp),
                     style = TextStyle(
                         fontFamily = FontFamily.SansSerif,
@@ -249,7 +216,7 @@ fun KeyboardTab(
                 Spacer(Modifier.height(26.dp))
                 SectionLabel("QUICK SETTINGS TILE")
                 Text(
-                    text = "Add the Keyboard tile: pull the shade down, tap edit, and drag it in. Tap flips (with root) or opens the chooser; long-press opens the chooser.",
+                    text = "Pull the shade down, tap edit, and drag in the Keyboard tile. Tap flips or opens the chooser; long-press opens the chooser.",
                     modifier = Modifier.padding(top = 10.dp, bottom = 16.dp),
                     style = TextStyle(
                         fontFamily = FontFamily.SansSerif,
@@ -295,15 +262,6 @@ fun KeyboardTab(
         }
     }
 
-    if (showSettings) {
-        SettingsSheet(
-            settings = settings,
-            onThemeMode = onThemeMode,
-            onFontSize = onFontSize,
-            onRestoreLastFile = onRestoreLastFile,
-            onDismiss = { showSettings = false }
-        )
-    }
 }
 
 @Composable

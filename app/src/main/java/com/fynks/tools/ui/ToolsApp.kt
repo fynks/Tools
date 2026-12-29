@@ -1,5 +1,6 @@
 package com.fynks.tools.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -25,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -63,6 +65,8 @@ fun ToolsApp(
 
     ToolsTheme(readerUi.settings.themeMode) {
         val palette = LocalToolsPalette.current
+        var showSettings by remember { mutableStateOf(false) }
+        val openSettings: () -> Unit = remember { { showSettings = true } }
         val snackbarHostState = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
         val showMessage: (String) -> Unit = remember(scope, snackbarHostState) {
@@ -113,28 +117,36 @@ fun ToolsApp(
                     ToolsTab.READ -> ReaderTab(
                         viewModel = readerViewModel,
                         ui = readerUi,
+                        onSettings = openSettings,
                         showMessage = showMessage
                     )
                     ToolsTab.LINKS -> LinksTab(
                         viewModel = linksViewModel,
                         state = linksUi,
-                        settings = readerUi.settings,
-                        onThemeMode = readerViewModel::setThemeMode,
-                        onFontSize = readerViewModel::setFontSize,
-                        onRestoreLastFile = readerViewModel::setRestoreLastFile,
+                        onSettings = openSettings,
                         showMessage = showMessage
                     )
                     ToolsTab.KEYBOARD -> KeyboardTab(
                         viewModel = keyboardViewModel,
                         state = keyboardUi,
-                        settings = readerUi.settings,
-                        onThemeMode = readerViewModel::setThemeMode,
-                        onFontSize = readerViewModel::setFontSize,
-                        onRestoreLastFile = readerViewModel::setRestoreLastFile,
+                        onSettings = openSettings,
                         showMessage = showMessage
                     )
                 }
             }
+        }
+
+        // One settings sheet for every tab. Registered after the tab
+        // content, so it wins back-press dispatch while open.
+        BackHandler(enabled = showSettings) { showSettings = false }
+        if (showSettings) {
+            SettingsSheet(
+                settings = readerUi.settings,
+                onThemeMode = readerViewModel::setThemeMode,
+                onFontSize = readerViewModel::setFontSize,
+                onRestoreLastFile = readerViewModel::setRestoreLastFile,
+                onDismiss = { showSettings = false }
+            )
         }
     }
 }
@@ -191,5 +203,6 @@ private fun ToolsBottomBar(
                 }
             }
         }
+
     }
 }

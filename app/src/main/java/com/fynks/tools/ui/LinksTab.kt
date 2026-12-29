@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -34,7 +33,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,16 +58,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.fynks.tools.core.AppSettings
 import com.fynks.tools.core.HtmlExporter
 import com.fynks.tools.core.LinkCanonicalizer
 import com.fynks.tools.core.SavedLink
-import com.fynks.tools.core.ThemeMode
 import java.net.URI
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 /**
  * The Links tab: linked's library, search, add/delete flows, metadata cards
@@ -81,16 +73,12 @@ import java.util.Locale
 fun LinksTab(
     viewModel: LinksViewModel,
     state: LinksUiState,
-    settings: AppSettings,
-    onThemeMode: (ThemeMode) -> Unit,
-    onFontSize: (Int) -> Unit,
-    onRestoreLastFile: (Boolean) -> Unit,
+    onSettings: () -> Unit,
     showMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalToolsPalette.current
     val context = LocalContext.current
-    var showSettings by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/html")
@@ -115,7 +103,7 @@ fun LinksTab(
 
     Column(modifier = modifier.fillMaxSize().background(palette.background)) {
         BrandTopBar(
-            onSettings = { showSettings = true },
+            onSettings = onSettings,
             trailingActions = {
                 IconButton(onClick = { viewModel.setSearchVisible(!state.searchVisible) }) {
                     AppIcon(
@@ -143,31 +131,16 @@ fun LinksTab(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Text(
-                    text = "Saved links.",
-                    style = TextStyle(
-                        fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 31.sp,
-                        lineHeight = 38.sp,
-                        color = palette.onBackground
-                    )
-                )
+                ScreenHeadline("Saved links.")
             }
             item {
-                Text(
+                ScreenSubhead(
                     text = if (state.links.isEmpty()) {
-                        "Share a link here, or add one below. Links stay on this device."
+                        "Shared links land here. Everything stays on this device."
                     } else {
                         "${savedLinkCountLabel(state.links.size)} · Tap to open, long press to delete."
                     },
-                    modifier = Modifier.padding(top = 10.dp, bottom = 20.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
-                        color = palette.secondary
-                    )
+                    modifier = Modifier.padding(top = 10.dp, bottom = 20.dp)
                 )
             }
             item {
@@ -235,14 +208,7 @@ fun LinksTab(
                     SectionLabel("LINK TOOLS")
                 }
                 item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = palette.surface,
-                        border = BorderStroke(1.dp, palette.outline),
-                        tonalElevation = 0.dp,
-                        shadowElevation = 0.dp
-                    ) {
+                    PaperCard {
                         Column {
                             ToolActionRow(
                                 icon = AppIconKind.EXPORT,
@@ -303,15 +269,6 @@ fun LinksTab(
         }
     }
 
-    if (showSettings) {
-        SettingsSheet(
-            settings = settings,
-            onThemeMode = onThemeMode,
-            onFontSize = onFontSize,
-            onRestoreLastFile = onRestoreLastFile,
-            onDismiss = { showSettings = false }
-        )
-    }
     if (state.addDialogVisible) {
         AddLinkDialog(
             onDismiss = { viewModel.setAddDialogVisible(false) },
@@ -426,21 +383,14 @@ private fun LinkCard(
     val site = remember(link.siteName, link.url) {
         link.siteName.ifBlank { domainFromUrl(link.url) }
     }
-    val date = remember(link.createdAt) { formatLinkDate(link.createdAt) }
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClickLabel = "Open link",
-                onLongClickLabel = "Delete link",
-                onClick = onOpen,
-                onLongClick = onDelete
-            ),
-        shape = RoundedCornerShape(12.dp),
-        color = palette.surface,
-        border = BorderStroke(1.dp, palette.outline),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp
+    val date = remember(link.createdAt) { relativeDayLabel(link.createdAt, includeYear = true) }
+    PaperCard(
+        modifier = Modifier.combinedClickable(
+            onClickLabel = "Open link",
+            onLongClickLabel = "Delete link",
+            onClick = onOpen,
+            onLongClick = onDelete
+        )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -529,16 +479,6 @@ private fun domainFromUrl(url: String): String = try {
     ""
 }
 
-private fun formatLinkDate(millis: Long): String {
-    if (millis <= 0L) return ""
-    val date = Calendar.getInstance().apply { timeInMillis = millis }
-    val today = Calendar.getInstance()
-    val sameDay = date.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
-        date.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)
-    if (sameDay) return "Today"
-    return SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(millis))
-}
-
 @Composable
 private fun ToolActionRow(
     icon: AppIconKind,
@@ -586,6 +526,45 @@ private fun ToolActionRow(
     }
 }
 
+/** One dialog shell (title, confirm, cancel) with the palette applied once. */
+@Composable
+private fun ToolsAlertDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    confirmDestructive: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    val palette = LocalToolsPalette.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.background,
+        title = {
+            Text(
+                text = title,
+                style = TextStyle(
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 21.sp,
+                    color = palette.onBackground
+                )
+            )
+        },
+        text = content,
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(confirmLabel, color = if (confirmDestructive) palette.error else palette.onBackground)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = palette.secondary)
+            }
+        }
+    )
+}
+
 @Composable
 private fun AddLinkDialog(
     onDismiss: () -> Unit,
@@ -596,102 +575,75 @@ private fun AddLinkDialog(
     var showError by rememberSaveable { mutableStateOf(false) }
     val palette = LocalToolsPalette.current
     val titleFocus = remember { FocusRequester() }
-    val saveLink = {
+    fun saveLink() {
         if (LinkCanonicalizer.normalize(url) == null) {
             showError = true
         } else {
             onAdd(url, title)
         }
     }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = palette.background,
-        title = {
-            Text(
-                text = "Add a link",
-                style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 21.sp,
-                    color = palette.onBackground
-                )
-            )
-        },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = url,
-                    onValueChange = { newValue ->
-                        url = newValue
-                        showError = false
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("URL") },
-                    placeholder = { Text("https://example.com") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(10.dp),
-                    isError = showError,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Uri,
-                        imeAction = ImeAction.Next
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onNext = { titleFocus.requestFocus() }
-                    ),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = palette.onBackground,
-                        unfocusedBorderColor = palette.outline,
-                        cursorColor = palette.onBackground,
-                        focusedLabelColor = palette.onBackground,
-                        unfocusedLabelColor = palette.secondary
-                    )
-                )
-                if (showError) {
-                    Text(
-                        text = "Enter a valid http or https link",
-                        modifier = Modifier.padding(top = 8.dp),
-                        style = TextStyle(
-                            fontFamily = FontFamily.SansSerif,
-                            fontSize = 13.sp,
-                            color = palette.error
-                        )
-                    )
-                }
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(titleFocus)
-                        .padding(top = 12.dp),
-                    label = { Text("Title") },
-                    placeholder = { Text("Optional") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(10.dp),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { saveLink() }),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = palette.onBackground,
-                        unfocusedBorderColor = palette.outline,
-                        cursorColor = palette.onBackground,
-                        focusedLabelColor = palette.onBackground,
-                        unfocusedLabelColor = palette.secondary
-                    )
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = saveLink) {
-                Text("Save", color = palette.onBackground)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = palette.secondary)
-            }
-        }
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = palette.onBackground,
+        unfocusedBorderColor = palette.outline,
+        cursorColor = palette.onBackground,
+        focusedLabelColor = palette.onBackground,
+        unfocusedLabelColor = palette.secondary
     )
+
+    ToolsAlertDialog(
+        title = "Add a link",
+        onDismiss = onDismiss,
+        confirmLabel = "Save",
+        onConfirm = { saveLink() }
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            OutlinedTextField(
+                value = url,
+                onValueChange = { newValue ->
+                    url = newValue
+                    showError = false
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("URL") },
+                placeholder = { Text("https://example.com") },
+                singleLine = true,
+                shape = RoundedCornerShape(10.dp),
+                isError = showError,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Next
+                ),
+                keyboardActions = KeyboardActions(onNext = { titleFocus.requestFocus() }),
+                colors = fieldColors
+            )
+            if (showError) {
+                Text(
+                    text = "Enter a valid http or https link",
+                    modifier = Modifier.padding(top = 8.dp),
+                    style = TextStyle(
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 13.sp,
+                        color = palette.error
+                    )
+                )
+            }
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(titleFocus)
+                    .padding(top = 12.dp),
+                label = { Text("Title") },
+                placeholder = { Text("Optional") },
+                singleLine = true,
+                shape = RoundedCornerShape(10.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { saveLink() }),
+                colors = fieldColors
+            )
+        }
+    }
 }
 
 @Composable
@@ -701,61 +653,42 @@ private fun DeleteLinkDialog(
     onConfirm: () -> Unit
 ) {
     val palette = LocalToolsPalette.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = palette.background,
-        title = {
+    ToolsAlertDialog(
+        title = "Delete this link?",
+        onDismiss = onDismiss,
+        confirmLabel = "Delete",
+        onConfirm = onConfirm,
+        confirmDestructive = true
+    ) {
+        Column {
             Text(
-                text = "Delete this link?",
+                link.title,
                 style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 21.sp,
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 15.sp,
                     color = palette.onBackground
                 )
             )
-        },
-        text = {
-            Column {
-                Text(
-                    link.title,
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 15.sp,
-                        color = palette.onBackground
-                    )
+            Text(
+                text = link.url,
+                modifier = Modifier.padding(top = 8.dp),
+                style = TextStyle(
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 13.sp,
+                    color = palette.secondary
                 )
-                Text(
-                    text = link.url,
-                    modifier = Modifier.padding(top = 8.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 13.sp,
-                        color = palette.secondary
-                    )
+            )
+            Text(
+                text = "This removes the link from this device.",
+                modifier = Modifier.padding(top = 10.dp),
+                style = TextStyle(
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 13.sp,
+                    color = palette.secondary
                 )
-                Text(
-                    text = "This removes the link from this device.",
-                    modifier = Modifier.padding(top = 10.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 13.sp,
-                        color = palette.secondary
-                    )
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text("Delete", color = palette.error)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = palette.secondary)
-            }
+            )
         }
-    )
+    }
 }
 
 @Composable
@@ -764,39 +697,20 @@ private fun DeleteAllDialog(
     onConfirm: () -> Unit
 ) {
     val palette = LocalToolsPalette.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = palette.background,
-        title = {
-            Text(
-                text = "Delete all links?",
-                style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 21.sp,
-                    color = palette.onBackground
-                )
+    ToolsAlertDialog(
+        title = "Delete all links?",
+        onDismiss = onDismiss,
+        confirmLabel = "Delete all",
+        onConfirm = onConfirm,
+        confirmDestructive = true
+    ) {
+        Text(
+            "This removes every saved link from this device.",
+            style = TextStyle(
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 14.sp,
+                color = palette.secondary
             )
-        },
-        text = {
-            Text(
-                "This removes every saved link from this device.",
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 14.sp,
-                    color = palette.secondary
-                )
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text("Delete all", color = palette.error)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = palette.secondary)
-            }
-        }
-    )
+        )
+    }
 }
