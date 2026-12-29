@@ -22,10 +22,10 @@ enum class ShareDestination {
  *
  * 1. A single URL (no whitespace) is a document when it looks like Markdown
  *    ([isMarkdownUrl]), otherwise it is a saved link.
- * 2. Text that wraps a URL in at most three lines, with no Markdown
- *    structure, is a link share ("Title\nhttps://…").
- * 3. Everything else — long notes, Markdown source, prose containing a
- *    link — opens as a readable document.
+ * 2. Short text wrapping a URL — a title line, little after the URL, no
+ *    Markdown structure — is a link share ("Title\nhttps://…").
+ * 3. Everything else — Markdown source, notes that argue after their
+ *    links — opens as a readable document.
  *
  * File shares never reach this object: a streamed file always opens in the
  * reader.
@@ -44,15 +44,16 @@ object ShareRouter {
             }
         }
 
-        LinkCanonicalizer.extractUrl(trimmed) ?: return ShareDestination.READER_TEXT
+        val url = LinkCanonicalizer.extractUrl(trimmed) ?: return ShareDestination.READER_TEXT
         if (looksLikeMarkdown(trimmed)) return ShareDestination.READER_TEXT
 
         val lines = trimmed.lines()
         val urlLine = lines.indexOfFirst { LinkCanonicalizer.extractUrl(it) != null }
-        // A link share is short ("Title\nhttps://…" or one line of prose
-        // around the URL); a long note that happens to contain a link is a
-        // document, however many lines it wraps to.
-        val shortShare = lines.size <= 3 && urlLine in 0..1 && trimmed.length <= MAX_LINK_SHARE_CHARS
+        val afterUrl = trimmed.substring(trimmed.indexOf(url) + url.length).trim()
+        // A link share is a title (and at most a word or two) around the URL:
+        // "Title\nhttps://…", "Read this: https://…". A note argues after its
+        // links, so substantial text after the URL means document.
+        val shortShare = lines.size <= 3 && urlLine in 0..1 && afterUrl.length <= MAX_AFTER_URL_CHARS
         return if (shortShare) ShareDestination.LINK else ShareDestination.READER_TEXT
     }
 

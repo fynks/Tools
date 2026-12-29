@@ -174,6 +174,7 @@ jobs:
             # in the run summary, even when nobody opens the raw log).
             {
               grep -E "^e: |: Error:" /tmp/gradle-build.log | head -n 20
+              grep -E "FAILED$|tests completed,|AssertionError" /tmp/gradle-build.log | head -n 15 || true
               awk '/What went wrong/{f=1;n=0} f{print; if(++n>14) exit}' /tmp/gradle-build.log
               grep -E "Caused by:|Execution failed for task|Lint found errors" /tmp/gradle-build.log | head -n 8
             } | head -n 30 | while IFS= read -r line; do
