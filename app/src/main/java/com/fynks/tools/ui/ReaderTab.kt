@@ -64,6 +64,7 @@ import java.util.Locale
 fun ReaderTab(
     viewModel: ReaderViewModel,
     ui: ReaderViewModel.UiState,
+    onSettings: () -> Unit,
     showMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -74,7 +75,6 @@ fun ReaderTab(
     val document = ui.document
     val showDocument = ui.showDocument && document != null
 
-    var showSettings by remember { mutableStateOf(false) }
     var showToc by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(false) }
@@ -188,7 +188,7 @@ fun ReaderTab(
         }
     }
 
-    BackHandler(enabled = searchOpen || (showDocument && !showSettings && !showToc)) {
+    BackHandler(enabled = searchOpen || (showDocument && !showToc)) {
         if (searchOpen) {
             searchOpen = false
             query = ""
@@ -240,10 +240,10 @@ fun ReaderTab(
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Reading settings") },
+                        text = { Text("Settings") },
                         onClick = {
                             menuOpen = false
-                            showSettings = true
+                            onSettings()
                         }
                     )
                     HorizontalDivider()
@@ -302,7 +302,7 @@ fun ReaderTab(
                 }
             )
         } else {
-            BrandTopBar(onSettings = { showSettings = true })
+            BrandTopBar(onSettings = onSettings)
         }
 
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -345,15 +345,6 @@ fun ReaderTab(
         }
     }
 
-    if (showSettings) {
-        SettingsSheet(
-            settings = ui.settings,
-            onThemeMode = { viewModel.setThemeMode(it) },
-            onFontSize = { viewModel.setFontSize(it) },
-            onRestoreLastFile = { viewModel.setRestoreLastFile(it) },
-            onDismiss = { showSettings = false }
-        )
-    }
     if (showToc && document != null) {
         TocSheet(
             headings = document.headings,

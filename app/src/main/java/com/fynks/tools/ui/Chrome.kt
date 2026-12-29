@@ -49,6 +49,10 @@ import com.fynks.tools.BuildConfig
 import com.fynks.tools.core.AppSettings
 import com.fynks.tools.core.HeadingRef
 import com.fynks.tools.core.ThemeMode
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 // --------------------------------------------------------------- top bars
@@ -87,7 +91,7 @@ fun BrandTopBar(
                     AppIconKind.SLIDERS,
                     tint = palette.onBackground,
                     size = 23.dp,
-                    contentDescription = "Reading settings"
+                    contentDescription = "Settings"
                 )
             }
         }
@@ -359,7 +363,7 @@ fun SettingsSheet(
                 .padding(bottom = 26.dp)
         ) {
             Text(
-                text = "Reading",
+                text = "Settings",
                 style = TextStyle(
                     fontFamily = FontFamily.Serif,
                     fontWeight = FontWeight.Bold,
@@ -464,7 +468,7 @@ fun SettingsSheet(
                         )
                     )
                     Text(
-                        text = "Resume where you left off when Tools launches",
+                        text = "Reopen the last document on launch",
                         modifier = Modifier.padding(top = 2.dp),
                         style = TextStyle(
                             fontFamily = FontFamily.SansSerif,

@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # the final step commits the PNGs to docs/screenshots
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   screenshots:
     name: Capture emulator screenshots
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 35
 
     steps:
@@ -37,7 +37,27 @@ jobs:
         with:
           cache-read-only: true
 
+      # The emulator + system image download is minutes; cache the whole
+      # package set and install only on a miss.
+      - name: Locate Android SDK
+        id: sdk
+        run: echo "home=$ANDROID_HOME" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Android SDK packages
+        id: sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ steps.sdk.outputs.home }}/platforms/android-37.2
+            ${{ steps.sdk.outputs.home }}/platforms/android-35
+            ${{ steps.sdk.outputs.home }}/build-tools/37.0.0
+            ${{ steps.sdk.outputs.home }}/emulator
+            ${{ steps.sdk.outputs.home }}/system-images/android-35
+            ${{ steps.sdk.outputs.home }}/licenses
+          key: android-emulator-35-37.2-1-${{ runner.os }}-${{ runner.arch }}
+
       - name: Install Android SDK packages
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
@@ -91,3 +111,21 @@ jobs:
           path: screenshots/*.png
           if-no-files-found: error
           retention-days: 14
+
+      # Leave the captures in the repo (docs/screenshots) so they can be
+      # reviewed in the PR. Pushes made with GITHUB_TOKEN do not retrigger
+      # workflows, so this cannot loop.
+      - name: Commit screenshots to docs/screenshots
+        run: |
+          set -euo pipefail
+          mkdir -p docs/screenshots
+          cp screenshots/*.png docs/screenshots/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots
+          if git diff --cached --quiet; then
+            echo "Screenshots unchanged."
+          else
+            git commit -m "Add emulator screenshots"
+            git push
+          fi

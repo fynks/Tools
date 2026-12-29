@@ -49,7 +49,10 @@ object ShareRouter {
 
         val lines = trimmed.lines()
         val urlLine = lines.indexOfFirst { LinkCanonicalizer.extractUrl(it) != null }
-        val shortShare = lines.size <= 3 && urlLine in 0..1
+        // A link share is short ("Title\nhttps://…" or one line of prose
+        // around the URL); a long note that happens to contain a link is a
+        // document, however many lines it wraps to.
+        val shortShare = lines.size <= 3 && urlLine in 0..1 && trimmed.length <= MAX_LINK_SHARE_CHARS
         return if (shortShare) ShareDestination.LINK else ShareDestination.READER_TEXT
     }
 
@@ -81,6 +84,9 @@ object ShareRouter {
         }
         return host == "raw.githubusercontent.com"
     }
+
+    /** Above this, shared text is a note to read, not a link to save. */
+    private const val MAX_LINK_SHARE_CHARS = 240
 
     /** Cheap structural test for Markdown source (not prose with a link). */
     fun looksLikeMarkdown(text: String): Boolean {

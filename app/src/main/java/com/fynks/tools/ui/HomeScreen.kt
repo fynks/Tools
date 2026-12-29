@@ -31,9 +31,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fynks.tools.core.RecentEntry
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
 import java.util.Locale
 
 @Composable
@@ -53,27 +50,12 @@ fun HomeScreen(
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 30.dp, bottom = 30.dp)
     ) {
         item {
-            Text(
-                text = "Read Markdown files.",
-                style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 31.sp,
-                    lineHeight = 38.sp,
-                    color = palette.onBackground
-                )
-            )
+            ScreenHeadline("Read Markdown files.")
         }
         item {
-            Text(
+            ScreenSubhead(
                 text = "Open a .md file, or share one to Tools from another app.",
-                modifier = Modifier.padding(top = 12.dp, bottom = 24.dp),
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 15.sp,
-                    lineHeight = 22.sp,
-                    color = palette.secondary
-                )
+                modifier = Modifier.padding(top = 12.dp, bottom = 24.dp)
             )
         }
         item {
@@ -224,15 +206,5 @@ private fun formatSize(bytes: Long): String = when {
     else -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
 }
 
-private fun formatOpenedDate(millis: Long): String {
-    if (millis <= 0L) return "Recently"
-    val opened = Calendar.getInstance().apply { timeInMillis = millis }
-    val today = Calendar.getInstance()
-    fun sameDay(a: Calendar, b: Calendar): Boolean =
-        a.get(Calendar.YEAR) == b.get(Calendar.YEAR) &&
-            a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
-    if (sameDay(opened, today)) return "Today"
-    val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
-    if (sameDay(opened, yesterday)) return "Yesterday"
-    return SimpleDateFormat("d MMM", Locale.getDefault()).format(Date(millis))
-}
+private fun formatOpenedDate(millis: Long): String =
+    if (millis <= 0L) "Recently" else relativeDayLabel(millis, includeYear = false)
