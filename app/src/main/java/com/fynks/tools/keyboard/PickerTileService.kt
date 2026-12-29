@@ -72,14 +72,19 @@ class PickerTileService : TileService() {
     }
 
     private fun openChooser() {
-        // The Intent overload of startActivityAndCollapse is deprecated as of API 34.
-        val openPicker = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, PickerActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        startActivityAndCollapse(openPicker)
+        if (android.os.Build.VERSION.SDK_INT >= 34) {
+            // The Intent overload of startActivityAndCollapse is deprecated as of API 34.
+            val openPicker = PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, PickerActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            startActivityAndCollapse(openPicker)
+        } else {
+            @Suppress("DEPRECATION")
+            startActivityAndCollapse(Intent(this, PickerActivity::class.java))
+        }
     }
 
     private companion object {
