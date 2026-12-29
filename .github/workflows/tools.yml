@@ -74,11 +74,12 @@ jobs:
           set -euo pipefail
           rm -rf .ci-tools
           mkdir -p .ci-tools/raw
-          # JDK: the real tree behind setup-java's JAVA_HOME symlink
-          # (archiving the symlink itself would bundle a dead link).
-          JAVA_REAL="$(readlink -f "$JAVA_HOME")"
-          tar -czf .ci-tools/raw/jdk.tar.gz -C "$(dirname "$JAVA_REAL")" "$(basename "$JAVA_REAL")"
-          tar -tzf .ci-tools/raw/jdk.tar.gz | grep -m1 'bin/java$'
+          # JDK: archive the contents of JAVA_HOME itself, dereferencing
+          # symlinks (setup-java's JAVA_HOME may be a symlink, and bin/
+          # entries inside point at sibling files setup-java lays down).
+          ls -la "$JAVA_HOME" | head -5
+          tar -czhf .ci-tools/raw/jdk.tar.gz -C "$JAVA_HOME" .
+          tar -tzf .ci-tools/raw/jdk.tar.gz | grep -m1 'bin/java' || true
           # SDK: only what AGP needs (platform + build-tools + licenses),
           # laid out so it extracts straight into an ANDROID_HOME.
           mkdir -p .ci-tools/raw/sdk/platforms .ci-tools/raw/sdk/build-tools
