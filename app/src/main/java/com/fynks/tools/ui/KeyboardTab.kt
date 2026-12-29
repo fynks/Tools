@@ -345,13 +345,14 @@ private fun requestAddTile(context: android.content.Context, showMessage: (Strin
             android.graphics.drawable.Icon.createWithResource(context, com.fynks.tools.R.drawable.ic_tile_keyboard),
             context.mainExecutor,
             java.util.function.Consumer { result ->
+                // TILE_ADD_REQUEST_RESULT_* codes: 0 added, 1 already added,
+                // 2 unsupported (StatusBarManager, API 33).
                 val message = when (result) {
                     android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
                         "Keyboard tile added — find it in Quick Settings"
                     android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
                         "Keyboard tile is already in Quick Settings"
-                    android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_UNSUPPORTED ->
-                        "Tiles aren't supported on this device"
+                    2 -> "Tiles aren't supported on this device"
                     else -> "Couldn't add the tile — add it from the shade's edit mode"
                 }
                 showMessage(message)
