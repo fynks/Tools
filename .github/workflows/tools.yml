@@ -66,8 +66,6 @@ jobs:
             :app:testDebugUnitTest \
             :app:assembleDebug \
             :app:assembleRelease
-          # Also fetch lint's and the bundle's dependency closure.
-          ./gradlew --no-daemon --console=plain :app:bundleRelease || true
 
       - name: Pack JDK, SDK and Gradle home into chunks
         run: |

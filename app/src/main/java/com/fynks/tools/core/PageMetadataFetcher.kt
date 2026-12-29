@@ -1,13 +1,19 @@
 package com.fynks.tools.core
 
+import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.net.UnknownHostException
 import java.nio.charset.Charset
 import java.util.concurrent.TimeUnit
 
-/** Fetches a bounded HTML response for card metadata. Call from a background dispatcher. */
+/**
+ * Fetches a bounded HTML response for card metadata. Call from a background
+ * dispatcher. Every hop — initial URL and each redirect — must resolve to a
+ * public address ([UrlSafety]); private-network targets are refused.
+ */
 class PageMetadataFetcher(
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(5, TimeUnit.SECONDS)
@@ -15,11 +21,13 @@ class PageMetadataFetcher(
         .writeTimeout(5, TimeUnit.SECONDS)
         .callTimeout(10, TimeUnit.SECONDS)
         .followRedirects(true)
+        .dns(SafeDns)
         .build()
 ) {
     fun fetch(url: String): LinkMetadata? {
         return try {
             val normalizedUrl = LinkCanonicalizer.normalize(url) ?: return null
+            if (!UrlSafety.isSafeHttpUrl(normalizedUrl)) return null
             val request = Request.Builder()
                 .url(normalizedUrl)
                 .header("User-Agent", "Tools/1.0 (Android)")
@@ -31,8 +39,7 @@ class PageMetadataFetcher(
                 if (contentType.isNotBlank() && !contentType.contains("html", ignoreCase = true)) {
                     return null
                 }
-                val body = response.body ?: return null
-                val bytes = body.byteStream().use { input -> readLimited(input, MAX_BYTES) }
+                val bytes = response.body.byteStream().use { input -> readLimited(input, MAX_BYTES) }
                 val charset = charsetFrom(contentType)
                 PageMetadataParser.parse(String(bytes, charset), response.request.url.toString())
             }
@@ -67,5 +74,16 @@ class PageMetadataFetcher(
 
     private companion object {
         const val MAX_BYTES = 512 * 1024
+    }
+}
+
+/** OkHttp DNS that refuses any lookup landing on a non-public address. */
+private object SafeDns : Dns {
+    override fun lookup(hostname: String): List<java.net.InetAddress> {
+        val addresses = Dns.SYSTEM.lookup(hostname)
+        if (addresses.any { !UrlSafety.isPublicAddress(it) }) {
+            throw UnknownHostException("Blocked non-public address for $hostname")
+        }
+        return addresses
     }
 }

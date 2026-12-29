@@ -45,8 +45,8 @@ No direct network access to JDK/SDK/Maven? `.github/workflows/tools.yml` fetches
 
 `.github/workflows/build.yml` (Ubuntu 26.04, JDK 25):
 
-- Every pull request runs tests, lint and a signed release build in one parallel Gradle invocation (configuration cache on, SDK packages and Gradle home cached), verifies alignment and signature, and uploads the installable APK as `Tools-apk`. PRs skip the AAB; it is not needed to test.
-- A `v*` tag, or a manual dispatch with `release_tag` (e.g. `v1.0.0`), publishes a GitHub Release with APK, AAB and checksums. Releases require the signing secrets and fail fast without them. The version comes from the tag: `v1.2.3` → versionName `1.2.3`, versionCode `1002004`.
+- Every pull request runs tests, lint and a signed release build in one parallel Gradle invocation (configuration cache on, SDK packages and Gradle home cached), verifies alignment and signature, and uploads the installable APK as `Tools-apk`.
+- A `v*` tag, or a manual dispatch with `release_tag` (e.g. `v1.0.0`), publishes a GitHub Release with the APK and checksums. No AAB is built — Tools is sideloaded, not Play-distributed. Releases require the signing secrets and fail fast without them. The version comes from the tag: `v1.2.3` → versionName `1.2.3`, versionCode `1002004`.
 - `.github/workflows/screenshots.yml` captures each tab and the reader on an emulator and commits the PNGs to `docs/screenshots/`. Manual only — emulator runs are too slow to gate PRs.
 
 Signing, one time: generate a keystore outside the repo, base64-encode it, and add `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` as repository secrets. Local signed builds can use `TOOLS_KEYSTORE_FILE`, `TOOLS_KEYSTORE_PASSWORD`, `TOOLS_KEY_ALIAS`, `TOOLS_KEY_PASSWORD`, or an untracked `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Never commit the keystore.
