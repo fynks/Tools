@@ -59,10 +59,14 @@ class PickerTileService : TileService() {
         tile.icon = Icon.createWithResource(this, R.drawable.ic_tile_keyboard)
         tile.state = if (ImeIds.SWIFTKEY_ID == current) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         val other = ImeIds.otherLabel(current)
-        tile.stateDescription = if (other == null) {
-            getString(R.string.tile_state_open_chooser)
-        } else {
-            getString(R.string.tile_state_switch_to, other)
+        // setStateDescription is API 30+; the tile label above still
+        // communicates the current keyboard on older releases.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            tile.stateDescription = if (other == null) {
+                getString(R.string.tile_state_open_chooser)
+            } else {
+                getString(R.string.tile_state_switch_to, other)
+            }
         }
         tile.updateTile()
     }
