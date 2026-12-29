@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -43,11 +44,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -57,16 +61,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.fynks.tools.core.HtmlExporter
 import com.fynks.tools.core.LinkCanonicalizer
 import com.fynks.tools.core.SavedLink
-import java.net.URI
 
 /**
  * The Links tab: linked's library, search, add/delete flows, metadata cards
  * and HTML export, drawn in Md's visual language (warm paper, hairline
- * rules, serif headlines). Page preview images are metadata only and are
- * never downloaded, exactly as in linked.
+ * rules, serif headlines). Cards show only favicon, title, description, and
+ * the link URL.
  */
 @Composable
 fun LinksTab(
@@ -367,10 +371,6 @@ private fun LinkCard(
     onDelete: () -> Unit
 ) {
     val palette = LocalToolsPalette.current
-    val site = remember(link.siteName, link.url) {
-        link.siteName.ifBlank { domainFromUrl(link.url) }
-    }
-    val date = remember(link.createdAt) { relativeDayLabel(link.createdAt, includeYear = true) }
     PaperCard(
         modifier = Modifier.combinedClickable(
             onClickLabel = "Open link",
@@ -379,90 +379,70 @@ private fun LinkCard(
             onLongClick = onDelete
         )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (site.isNotEmpty()) {
-                    Text(
-                        text = site.uppercase(),
-                        modifier = Modifier.weight(1f),
-                        style = TextStyle(
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.5.sp,
-                            letterSpacing = 1.4.sp,
-                            color = palette.secondary
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val faviconUrl = link.faviconUrl
+            if (!faviconUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = faviconUrl,
+                    contentDescription = null,
+                    modifier = Modifier.padding(top = 2.dp).size(20.dp).clip(RoundedCornerShape(4.dp)),
+                    contentScale = ContentScale.Fit,
+                    placeholder = ColorPainter(Color.Transparent),
+                    error = ColorPainter(Color.Transparent)
+                )
+            } else {
                 AppIcon(
-                    AppIconKind.OPEN,
+                    AppIconKind.LINK,
                     tint = palette.secondary,
-                    size = 18.dp
+                    size = 20.dp,
+                    modifier = Modifier.padding(top = 2.dp)
                 )
             }
-            Text(
-                text = link.title,
-                modifier = Modifier.padding(top = 6.dp),
-                style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 17.sp,
-                    lineHeight = 22.sp,
-                    color = palette.onBackground
-                ),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (link.description.isNotBlank()) {
+            Column(Modifier.weight(1f)) {
                 Text(
-                    text = link.description,
-                    modifier = Modifier.padding(top = 4.dp),
+                    text = link.title,
+                    style = TextStyle(
+                        fontFamily = FontFamily.Serif,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 17.sp,
+                        lineHeight = 22.sp,
+                        color = palette.onBackground
+                    ),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (link.description.isNotBlank()) {
+                    Text(
+                        text = link.description,
+                        modifier = Modifier.padding(top = 4.dp),
+                        style = TextStyle(
+                            fontFamily = FontFamily.SansSerif,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            color = palette.secondary
+                        ),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = link.url,
+                    modifier = Modifier.padding(top = 8.dp),
                     style = TextStyle(
                         fontFamily = FontFamily.SansSerif,
                         fontSize = 13.sp,
                         lineHeight = 18.sp,
                         color = palette.secondary
                     ),
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
-                )
-            }
-            Text(
-                text = link.url,
-                modifier = Modifier.padding(top = 8.dp),
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    color = palette.secondary
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (date.isNotEmpty()) {
-                Text(
-                    text = date,
-                    modifier = Modifier.padding(top = 10.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 11.sp,
-                        letterSpacing = 0.6.sp,
-                        color = palette.secondary
-                    )
                 )
             }
         }
     }
-}
-
-private fun domainFromUrl(url: String): String = try {
-    URI(url).host?.removePrefix("www.").orEmpty()
-} catch (_: Exception) {
-    ""
 }
 
 @Composable

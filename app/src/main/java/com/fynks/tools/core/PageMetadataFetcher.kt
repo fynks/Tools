@@ -41,7 +41,10 @@ class PageMetadataFetcher(
                 }
                 val bytes = response.body.byteStream().use { input -> readLimited(input, MAX_BYTES) }
                 val charset = charsetFrom(contentType)
-                PageMetadataParser.parse(String(bytes, charset), response.request.url.toString())
+                val metadata = PageMetadataParser.parse(String(bytes, charset), response.request.url.toString())
+                metadata.copy(
+                    faviconUrl = metadata.faviconUrl?.takeIf { UrlSafety.isSafeHttpUrl(it) }
+                )
             }
         } catch (_: Exception) {
             null

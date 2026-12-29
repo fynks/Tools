@@ -3,7 +3,7 @@
 One Android app, three tools. No account, nothing leaves the device.
 
 - **Read** — a Markdown reader (from Md). Open or share `.md` files, paste text, or share a link. Tools handles Markdown in the share sheet and "Open with".
-- **Links** — a link saver (from linked). Shared links are kept here; title, description, and site are fetched in the background (preview images are never downloaded). Search, manual add, duplicate detection, undoable delete, and HTML export included.
+- **Links** — a link saver (from linked). Shared links are kept here; title, description, and favicon are fetched in the background. Search, manual add, duplicate detection, undoable delete, and HTML export included.
 - **Keyboard** — the keyboard chooser in one tap (from HyperOS-Keyboard-Picker), from the tab or Quick Settings tile. With root, it flips directly between SwiftKey and Gboard. Without root, it opens the chooser.
 
 The design system is Md's: warm paper, serif reading text, hand-drawn icons, one activity, ViewModels, no navigation library, no WebView.
@@ -24,7 +24,7 @@ File shares always open in the reader. Plain text follows `ShareRouter` (tested 
 
 **Read.** Headings, lists, tickable task lists, blockquotes, code blocks with a copy button, tables, images from relative paths, `content://` siblings, and https, and links in browser tabs. Contents, in-document search, Read/Source switch, reading progress, share, copy Markdown. Theme (system/light/dark), text size (15–23sp). Recents keep the last 15 files.
 
-**Links.** Save by sharing or by hand (URL + optional title). Duplicates are caught by canonical URL ("Already saved"). Tap to open, long-press to delete, Undo in the snackbar. Search by title, description, site, or URL. Export all links as one HTML file, or delete everything.
+**Links.** Save by sharing or by hand (URL + optional title). Duplicates are caught by canonical URL ("Already saved"). Tap to open, long-press to delete, Undo in the snackbar. Search by title, description, or URL. Export all links as one HTML file, or delete everything.
 
 **Keyboard.** Current keyboard and both flip targets at a glance. "Open keyboard chooser" needs no permissions. Root flips run `ime set` and verify the setting changed; failures fall back to the chooser. The tile shows the current keyboard and what a tap switches to; long-press opens the chooser. Android 13+ can add the tile from the Keyboard tab.
 

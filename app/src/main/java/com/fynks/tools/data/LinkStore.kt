@@ -58,8 +58,7 @@ class LinkStore(context: Context) {
                 link.title
             },
             description = metadata.description.orEmpty().take(300),
-            imageUrl = metadata.imageUrl,
-            siteName = metadata.siteName.orEmpty().take(80),
+            faviconUrl = metadata.faviconUrl,
             metadataFetchedAt = System.currentTimeMillis()
         )
         val updatedLinks = current.toMutableList().apply { set(index, updated) }
@@ -106,8 +105,7 @@ class LinkStore(context: Context) {
                     canonicalUrl = canonical,
                     createdAt = obj.optLong("created", 0L),
                     description = obj.optString("description"),
-                    imageUrl = obj.optString("image").takeIf { it.isNotBlank() },
-                    siteName = obj.optString("site"),
+                    faviconUrl = obj.optString("favicon").takeIf { it.isNotBlank() },
                     metadataFetchedAt = obj.optLong("metadataFetched", 0L)
                 )
             }.sortedByDescending { it.createdAt }
@@ -128,8 +126,7 @@ class LinkStore(context: Context) {
                     .put("canonical", link.canonicalUrl)
                     .put("created", link.createdAt)
                     .put("description", link.description)
-                    .put("image", link.imageUrl.orEmpty())
-                    .put("site", link.siteName)
+                    .put("favicon", link.faviconUrl.orEmpty())
                     .put("metadataFetched", link.metadataFetchedAt)
             )
         }

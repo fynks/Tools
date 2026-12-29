@@ -1,11 +1,10 @@
 package com.fynks.tools.core
 
-/** Metadata read from a saved page. imageUrl is metadata only and is never downloaded. */
+/** Metadata read from a saved page: title, description, and favicon URL only. */
 data class LinkMetadata(
     val title: String? = null,
     val description: String? = null,
-    val imageUrl: String? = null,
-    val siteName: String? = null
+    val faviconUrl: String? = null
 )
 
 /** A link as it is shown in the library and written to the HTML export. */
@@ -16,8 +15,7 @@ data class SavedLink(
     val canonicalUrl: String,
     val createdAt: Long,
     val description: String = "",
-    val imageUrl: String? = null,
-    val siteName: String = "",
+    val faviconUrl: String? = null,
     val metadataFetchedAt: Long = 0L
 )
 

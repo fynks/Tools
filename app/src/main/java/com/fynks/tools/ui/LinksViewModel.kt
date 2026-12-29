@@ -50,8 +50,7 @@ data class LinksUiState(
             return links.filter {
                 it.title.contains(needle, ignoreCase = true) ||
                     it.url.contains(needle, ignoreCase = true) ||
-                    it.description.contains(needle, ignoreCase = true) ||
-                    it.siteName.contains(needle, ignoreCase = true)
+                    it.description.contains(needle, ignoreCase = true)
             }
         }
 }

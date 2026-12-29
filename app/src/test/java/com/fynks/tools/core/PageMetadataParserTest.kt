@@ -1,18 +1,16 @@
 package com.fynks.tools.core
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PageMetadataParserTest {
     @Test
-    fun readsOpenGraphMetadataAndResolvesRelativeImage() {
+    fun readsOpenGraphMetadataAndResolvesRelativeFavicon() {
         val html = """
             <html><head>
               <meta content="A &amp; B" property="og:title">
               <meta property="og:description" content="A useful description">
-              <meta property="og:image" content="/cover.jpg">
-              <meta property="og:site_name" content="Example site">
+              <link rel="icon" href="/icons/site.png">
             </head><body></body></html>
         """.trimIndent()
 
@@ -20,12 +18,11 @@ class PageMetadataParserTest {
 
         assertEquals("A & B", metadata.title)
         assertEquals("A useful description", metadata.description)
-        assertEquals("https://example.com/cover.jpg", metadata.imageUrl)
-        assertEquals("Example site", metadata.siteName)
+        assertEquals("https://example.com/icons/site.png", metadata.faviconUrl)
     }
 
     @Test
-    fun fallsBackToDocumentTitleAndDescription() {
+    fun fallsBackToDocumentTitleAndDefaultFavicon() {
         val html = "<html><head><title>Example page</title>" +
             "<meta name=\"description\" content=\"Page description\"></head></html>"
 
@@ -33,7 +30,7 @@ class PageMetadataParserTest {
 
         assertEquals("Example page", metadata.title)
         assertEquals("Page description", metadata.description)
-        assertNull(metadata.imageUrl)
+        assertEquals("https://example.com/favicon.ico", metadata.faviconUrl)
     }
 
     @Test
@@ -47,21 +44,21 @@ class PageMetadataParserTest {
     }
 
     @Test
-    fun ignoresUnsafeImages() {
-        val html = "<meta property=\"og:image\" content=\"javascript:alert(1)\">" +
-            "<meta property=\"og:image\" content=\"data:image/png;base64,abc\">"
+    fun ignoresUnsafeFaviconHrefs() {
+        val html = "<link rel=\"icon\" href=\"javascript:alert(1)\">" +
+            "<link rel=\"icon\" href=\"data:image/png;base64,abc\">"
 
         val metadata = PageMetadataParser.parse(html, "https://example.com/page")
 
-        assertNull(metadata.imageUrl)
+        assertEquals("https://example.com/favicon.ico", metadata.faviconUrl)
     }
 
     @Test
-    fun supportsHttpPagesAndImages() {
-        val html = "<meta property=\"og:image\" content=\"http://example.com/image.jpg\">"
+    fun supportsHttpPagesAndFavicons() {
+        val html = "<link rel=\"shortcut icon\" href=\"http://example.com/favicon.png\">"
 
         val metadata = PageMetadataParser.parse(html, "http://example.com/page")
 
-        assertEquals("http://example.com/image.jpg", metadata.imageUrl)
+        assertEquals("http://example.com/favicon.png", metadata.faviconUrl)
     }
 }

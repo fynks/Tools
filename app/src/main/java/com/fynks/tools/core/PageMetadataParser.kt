@@ -10,17 +10,22 @@ object PageMetadataParser {
         val title = meta(document, "og:title", "twitter:title")
             ?: document.title().trim().takeIf { it.isNotEmpty() }
         val description = meta(document, "og:description", "twitter:description", "description")
-        val imageUrl = sequenceOf("og:image:secure_url", "og:image", "twitter:image")
-            .mapNotNull { key -> meta(document, key) }
-            .mapNotNull { value -> resolveHttpUrl(baseUrl, value) }
+        val faviconUrl = sequenceOf(
+            "link[rel~=icon]",
+            "link[rel=apple-touch-icon]",
+            "link[rel=apple-touch-icon-precomposed]"
+        ).mapNotNull { selector ->
+            document.select(selector).firstNotNullOfOrNull { element ->
+                element.attr("href").trim().takeIf { it.isNotEmpty() }
+            }
+        }.mapNotNull { href -> resolveHttpUrl(baseUrl, href) }
             .firstOrNull()
-        val siteName = meta(document, "og:site_name")
+            ?: resolveHttpUrl(baseUrl, "/favicon.ico")
 
         return LinkMetadata(
             title = clean(title, 160),
             description = clean(description, 300),
-            imageUrl = imageUrl,
-            siteName = clean(siteName, 80)
+            faviconUrl = faviconUrl
         )
     }
 
@@ -41,8 +46,9 @@ object PageMetadataParser {
             val resolved = URI(baseUrl).resolve(value.trim()).toString()
             LinkCanonicalizer.normalize(resolved)
                 ?.takeIf {
-                    it.startsWith("http://", ignoreCase = true) ||
-                        it.startsWith("https://", ignoreCase = true)
+                    it.length <= 2048 &&
+                        (it.startsWith("http://", ignoreCase = true) ||
+                            it.startsWith("https://", ignoreCase = true))
                 }
         } catch (_: Exception) {
             null
