@@ -1,0 +1,164 @@
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+// ---------------------------------------------------------------------------
+// Optional release signing.
+// CI (and local release builds) can provide a keystore either through
+// environment variables (preferred in CI):
+//   TOOLS_KEYSTORE_FILE, TOOLS_KEYSTORE_PASSWORD, TOOLS_KEY_ALIAS, TOOLS_KEY_PASSWORD
+// or through an untracked keystore.properties file in the repo root:
+//   storeFile=...  storePassword=...  keyAlias=...  keyPassword=...
+// When neither is present the release build is left unsigned (local builds).
+// ---------------------------------------------------------------------------
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+
+fun signingValue(propertyName: String, envName: String): String? =
+    System.getenv(envName)?.takeIf { it.isNotBlank() }
+        ?: keystoreProperties.getProperty(propertyName)?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = signingValue("storeFile", "TOOLS_KEYSTORE_FILE")
+val releaseStorePassword = signingValue("storePassword", "TOOLS_KEYSTORE_PASSWORD")
+val releaseKeyAlias = signingValue("keyAlias", "TOOLS_KEY_ALIAS")
+val releaseKeyPassword = signingValue("keyPassword", "TOOLS_KEY_PASSWORD")
+val hasReleaseSigning = !releaseStoreFile.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
+
+// CI passes -PappVersionName/-PappVersionCode derived from the release
+// tag (see .github/workflows/build.yml). Local and PR builds use defaults.
+val appVersionCode = project.findProperty("appVersionCode")?.toString()?.toIntOrNull() ?: 1
+val appVersionName = project.findProperty("appVersionName")?.toString()?.takeIf { it.isNotBlank() } ?: "1.0.0"
+
+android {
+    namespace = "com.fynks.tools"
+    // Android 17 platform 37.2. Compose 1.13 and Coil 3.7 require it.
+    // targetSdk stays 36: phones on Android 15/16 are unaffected either way.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+
+    defaultConfig {
+        applicationId = "com.fynks.tools"
+        // Android 8+. Every HyperOS 2 / Android 15 device is far above this,
+        // and the higher floor keeps the APK small (no legacy-mode fallbacks).
+        minSdk = 26
+        targetSdk = 36
+        versionCode = appVersionCode
+        versionName = appVersionName
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        vectorDrawables.useSupportLibrary = false
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("ci") {
+                storeFile = rootProject.file(requireNotNull(releaseStoreFile))
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // Full R8 optimisation + resource shrinking: dead code and unused
+            // resources never reach the APK. The app is pure Kotlin/Java with
+            // no native libraries, so it is 16 KB page-size safe by design.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            isDebuggable = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("ci")
+            }
+        }
+        debug {
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    packaging {
+        resources {
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "/META-INF/DEPENDENCIES",
+                "/META-INF/NOTICE.md",
+                "/META-INF/NOTICE.markdown"
+            )
+        }
+        // Pure-Kotlin app: nothing to page-align, keep the modern behaviour.
+        jniLibs.useLegacyPackaging = false
+    }
+
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = true
+        // Descriptive text is set through Compose semantics, and the app has
+        // no translatable UI surfaces beyond the launcher-config strings.
+        disable += setOf("MissingTranslation", "ExtraTranslation")
+    }
+}
+
+// No kotlin {} block: AGP 9 built-in Kotlin derives the bytecode target
+// from compileOptions below (Java 17).
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.kotlinx.coroutines.android)
+
+    // Links open in Chrome Custom Tabs instead of leaving the app.
+    implementation(libs.androidx.browser)
+    // Ships a baseline profile so the cold-start path is AOT-compiled.
+    implementation(libs.androidx.profileinstaller)
+
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.tooling.preview)
+
+    // Image loading for Markdown images (local files, content URIs, https).
+    implementation(libs.coil.compose)
+
+    // CommonMark parsing (spec-compliant, tiny, no WebView) + GFM extensions.
+    implementation(libs.commonmark)
+    implementation(libs.commonmark.ext.gfm.tables)
+    implementation(libs.commonmark.ext.gfm.strikethrough)
+    implementation(libs.commonmark.ext.task.list.items)
+
+    // Page metadata for saved links (titles/descriptions; images never fetched).
+    implementation(libs.okhttp)
+    implementation(libs.jsoup)
+
+    testImplementation(libs.junit)
+}

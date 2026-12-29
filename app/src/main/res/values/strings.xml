@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tools</string>
+    <string name="opening_picker">Opening keyboard picker…</string>
+    <string name="tile_label">Keyboard</string>
+    <string name="tile_fallback_toast">Can\'t flip keyboards — opening chooser</string>
+    <string name="tile_state_switch_to">Switch to %1$s</string>
+    <string name="tile_state_open_chooser">Open keyboard chooser</string>
+</resources>
