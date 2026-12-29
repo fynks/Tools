@@ -41,4 +41,4 @@ Opened files are copied to private storage on this device and listed under Recen
 
 ## Links and Keyboard
 
-Share a link and it lands in the Links tab, unless it ends in `.md`, which opens here as a document. The Keyboard tab opens the system keyboard chooser; with root granted, it flips between SwiftKey and Gboard, as does the Quick Settings tile.
+Share a link and it lands in the Links tab. Only local `.md` files open here in the reader. The Keyboard tab opens the system keyboard chooser; with root granted, it flips between SwiftKey and Gboard, as does the Quick Settings tile.

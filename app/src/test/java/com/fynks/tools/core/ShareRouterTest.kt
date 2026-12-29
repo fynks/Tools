@@ -8,17 +8,17 @@ import org.junit.Test
 class ShareRouterTest {
 
     @Test
-    fun `single markdown urls open as documents`() {
+    fun `single markdown urls save as links`() {
         assertEquals(
-            ShareDestination.READER_URL,
+            ShareDestination.LINK,
             ShareRouter.classify("https://raw.githubusercontent.com/fynks/Md/main/README.md")
         )
         assertEquals(
-            ShareDestination.READER_URL,
+            ShareDestination.LINK,
             ShareRouter.classify("https://github.com/fynks/Md/blob/main/README.md")
         )
         assertEquals(
-            ShareDestination.READER_URL,
+            ShareDestination.LINK,
             ShareRouter.classify("https://example.com/notes/guide.markdown?x=1")
         )
     }
@@ -63,14 +63,6 @@ class ShareRouterTest {
             ShareDestination.READER_TEXT,
             ShareRouter.classify("just a note\nsecond line")
         )
-    }
-
-    @Test
-    fun `markdown url detection`() {
-        assertTrue(ShareRouter.isMarkdownUrl("https://example.com/a/b.md"))
-        assertTrue(ShareRouter.isMarkdownUrl("https://raw.githubusercontent.com/a/b/c"))
-        assertFalse(ShareRouter.isMarkdownUrl("https://example.com/a/b.html"))
-        assertFalse(ShareRouter.isMarkdownUrl("not a url"))
     }
 
     @Test

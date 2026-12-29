@@ -1,14 +1,10 @@
 package com.fynks.tools.core
 
-import java.net.URI
 import java.util.Locale
 
 /** Where a piece of shared text should land in Tools. */
 enum class ShareDestination {
-    /** Fetch the URL as a Markdown document (Md behaviour). */
-    READER_URL,
-
-    /** Open the text itself as a Markdown document (Md behaviour). */
+    /** Open the text itself as a Markdown document. */
     READER_TEXT,
 
     /** Save the URL as a link (linked behaviour). */
@@ -16,12 +12,11 @@ enum class ShareDestination {
 }
 
 /**
- * Decides what shared plain text means in the merged app. Md opened any
- * shared https link as a document; linked saved any shared link. One app
- * cannot do both for the same share, so the rules are explicit and tested:
+ * Decides what shared plain text means in the merged app. URLs always go
+ * to Links. The reader only opens local files and shared text, never URLs.
+ * The rules are explicit and tested:
  *
- * 1. A single URL (no whitespace) is a document when it looks like Markdown
- *    ([isMarkdownUrl]), otherwise it is a saved link.
+ * 1. A single URL (no whitespace) is always a saved link, even a `.md` one.
  * 2. Short text wrapping a URL, a title line, little after the URL, no
  *    Markdown structure, is a link share ("Title\nhttps://…").
  * 3. Everything else, Markdown source, notes that argue after their
@@ -36,13 +31,7 @@ object ShareRouter {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return ShareDestination.READER_TEXT
 
-        if (isSingleUrl(trimmed)) {
-            return if (isMarkdownUrl(trimmed)) {
-                ShareDestination.READER_URL
-            } else {
-                ShareDestination.LINK
-            }
-        }
+        if (isSingleUrl(trimmed)) return ShareDestination.LINK
 
         val url = LinkCanonicalizer.extractUrl(trimmed) ?: return ShareDestination.READER_TEXT
         if (looksLikeMarkdown(trimmed)) return ShareDestination.READER_TEXT
@@ -62,28 +51,6 @@ object ShareRouter {
         val lower = text.lowercase(Locale.ROOT)
         if (!lower.startsWith("https://") && !lower.startsWith("http://")) return false
         return LinkCanonicalizer.normalize(text) != null
-    }
-
-    /**
-     * True for URLs a Markdown reader should fetch: a `.md` / `.markdown` /
-     * `.mdown` path (query allowed), or any raw.githubusercontent.com URL.
-     * A github.com blob page for a Markdown file is covered by the suffix
-     * test; the reader rewrites it to the raw URL when fetching.
-     */
-    fun isMarkdownUrl(rawUrl: String): Boolean {
-        val uri = try {
-            URI(rawUrl.trim())
-        } catch (_: Exception) {
-            return false
-        }
-        val scheme = uri.scheme?.lowercase(Locale.ROOT)
-        if (scheme != "http" && scheme != "https") return false
-        val host = uri.host?.lowercase(Locale.ROOT) ?: return false
-        val path = uri.path?.lowercase(Locale.ROOT) ?: return false
-        if (path.endsWith(".md") || path.endsWith(".markdown") || path.endsWith(".mdown")) {
-            return true
-        }
-        return host == "raw.githubusercontent.com"
     }
 
     /** Text after the URL beyond this reads as a note, not a link share. */

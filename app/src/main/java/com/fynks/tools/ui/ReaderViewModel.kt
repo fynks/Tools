@@ -12,7 +12,6 @@ import com.fynks.tools.core.AppSettings
 import com.fynks.tools.core.LoadedDocument
 import com.fynks.tools.core.RecentEntry
 import com.fynks.tools.core.TextDecoding
-import com.fynks.tools.core.SafeHttpClient
 import com.fynks.tools.core.ThemeMode
 import com.fynks.tools.core.UrlSafety
 import com.fynks.tools.core.countWords
@@ -32,7 +31,6 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import java.net.URI
-import okhttp3.Request
 
 /**
  * Owns everything about the document being read: opening it (picker, share
@@ -118,15 +116,6 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
     fun openSharedText(text: String) {
         val name = suggestName(text)
         load(name, null) { LoadPayload(text, store.importText(name, text)) }
-    }
-
-    fun openUrl(url: String) {
-        val fetchUrl = githubRawUrl(url) ?: url
-        val name = urlDisplayName(fetchUrl)
-        load(name, fetchUrl) {
-            val text = fetchMarkdown(fetchUrl)
-            LoadPayload(text, store.importText(name, text))
-        }
     }
 
     fun backToLibrary() {
@@ -243,41 +232,6 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
             out.write(buffer, 0, read)
         }
         return out.toByteArray()
-    }
-
-    private fun fetchMarkdown(url: String): String {
-        // Redirects are followed manually so every hop passes the
-        // public-address check (UrlSafety) before it is fetched. The shared
-        // client also re-checks DNS at connect time (SafeDns), so a checked
-        // host cannot be rebound to a private address.
-        var current = url
-        var redirects = 0
-        while (true) {
-            if (!UrlSafety.isSafeHttpUrl(current)) {
-                throw IOException("Couldn't download that link.")
-            }
-            val request = Request.Builder()
-                .url(current)
-                .header("User-Agent", "Tools/1.0 (Android)")
-                .header("Accept", "text/markdown, text/plain;q=0.9, */*;q=0.5")
-                .build()
-            val redirectTo = SafeHttpClient.client.newCall(request).execute().use { response ->
-                val code = response.code
-                if (code in 300..399) {
-                    val location = response.header("Location")
-                        ?: throw IOException("Couldn't download that link.")
-                    if (++redirects > MAX_REDIRECTS) {
-                        throw IOException("Couldn't download that link.")
-                    }
-                    URI(current).resolve(location).toString()
-                } else {
-                    if (code !in 200..299) throw IOException("Couldn't download that link (HTTP $code).")
-                    val stream = response.body.byteStream()
-                    return TextDecoding.decode(stream.use { readLimited(it) })
-                }
-            }
-            current = redirectTo ?: throw IOException("Couldn't download that link.")
-        }
     }
 
     // ----------------------------------------------------------- image resolve
@@ -403,21 +357,6 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /**
-     * Turns a github.com blob page link into the raw file URL by asking
-     * GitHub for it (?raw=true redirects to the raw content). The branch
-     * cannot be split from the path locally when the branch name itself
-     * contains slashes, so GitHub resolves it.
-     */
-    private fun githubRawUrl(url: String): String? {
-        val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return null
-        if (!uri.host.equals("github.com", ignoreCase = true)) return null
-        if (!uri.path.orEmpty().contains("/blob/")) return null
-        if (url.contains("raw=true")) return url
-        val base = url.substringBefore('#')
-        return base + if (base.contains('?')) "&raw=true" else "?raw=true"
-    }
-
     private fun friendlyError(e: Exception): String = when (e) {
         is FileNotFoundException, is SecurityException -> "File no longer available."
         is IOException -> {
@@ -425,7 +364,7 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
             // can leak resolved addresses and provider details.
             val message = e.message?.takeIf { it.isNotBlank() }
             if (message != null &&
-                (message.startsWith("Couldn't download") || message.startsWith("That file is larger"))
+                message.startsWith("That file is larger")
             ) {
                 message
             } else {
@@ -463,7 +402,6 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val MAX_BYTES = 8 * 1024 * 1024
-        const val MAX_REDIRECTS = 5
         const val WELCOME_ASSET = "welcome.md"
     }
 }

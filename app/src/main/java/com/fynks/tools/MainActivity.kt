@@ -89,10 +89,6 @@ class MainActivity : ComponentActivity() {
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()
         if (text.isNullOrEmpty()) return
         when (ShareRouter.classify(text)) {
-            ShareDestination.READER_URL -> {
-                readerViewModel.openUrl(text)
-                toolsViewModel.openTabByName("read")
-            }
             ShareDestination.READER_TEXT -> {
                 readerViewModel.openSharedText(text)
                 toolsViewModel.openTabByName("read")
@@ -108,14 +104,9 @@ class MainActivity : ComponentActivity() {
         val data = intent.data
         val scheme = data?.scheme?.lowercase()
         if (scheme == "http" || scheme == "https") {
-            val url = data.toString()
-            if (ShareRouter.isMarkdownUrl(url)) {
-                readerViewModel.openUrl(url)
-                toolsViewModel.openTabByName("read")
-            } else {
-                linksViewModel.onIntent(intent)
-                toolsViewModel.openTabByName("links")
-            }
+            // URLs always go to Links. The reader only opens local files.
+            linksViewModel.onIntent(intent)
+            toolsViewModel.openTabByName("links")
             return
         }
         if (scheme == "content" || scheme == "file") {

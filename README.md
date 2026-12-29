@@ -2,7 +2,7 @@
 
 One Android app, three tools. No account, nothing leaves the device.
 
-- **Read**: a Markdown reader (from Md). Open or share `.md` files, paste text, or share a link. Tools handles Markdown in the share sheet and "Open with".
+- **Read**: a Markdown reader (from Md). Open or share local `.md` files, or paste text. Tools handles Markdown in the share sheet and "Open with". URLs always go to Links.
 - **Links**: a link saver (from linked). Shared links are kept here; title, description, and favicon are fetched in the background. Search, manual add, duplicate detection, undoable delete, and HTML export included.
 - **Keyboard**: the keyboard chooser in one tap (from HyperOS-Keyboard-Picker), from the tab or Quick Settings tile. With root, it flips directly between SwiftKey and Gboard. Without root, it opens the chooser.
 
@@ -14,9 +14,9 @@ Get the APK from GitHub Releases or a PR's `Tools-apk` artefact. Release builds 
 
 ## What a share does
 
-File shares always open in the reader. Plain text follows `ShareRouter` (tested in `ShareRouterTest`):
+File shares always open in the reader. URLs always go to Links; the reader never fetches them. Plain text follows `ShareRouter` (tested in `ShareRouterTest`):
 
-1. A single `.md` / `.markdown` / `.mdown` or GitHub raw/blob URL opens as a document. Any other single URL is saved as a link.
+1. A single URL is saved as a link, even one ending in `.md`.
 2. Short text wrapped around a URL ("Title\nhttps://…") is saved as a link.
 3. Everything else opens as a document.
 
