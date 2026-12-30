@@ -10,6 +10,7 @@ import com.fynks.tools.core.LinkCanonicalizer
 import com.fynks.tools.core.LinkDraft
 import com.fynks.tools.core.SaveResult
 import com.fynks.tools.core.SavedLink
+import com.fynks.tools.data.HtmlLinkImporter
 import com.fynks.tools.data.LinkSaveOutcome
 import com.fynks.tools.data.LinkSaver
 import com.fynks.tools.data.LinkStore
@@ -61,6 +62,7 @@ data class LinksUiState(
 class LinksViewModel(application: Application) : AndroidViewModel(application) {
     private val store = LinkStore.getInstance(application)
     private val linkSaver = LinkSaver.getInstance(application)
+    private val htmlImporter = HtmlLinkImporter(application)
     private val mutex = Mutex()
 
     private val _uiState = MutableStateFlow(LinksUiState())

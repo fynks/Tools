@@ -86,6 +86,14 @@ fun LinksTab(
         if (uri != null) viewModel.exportTo(uri)
     }
 
+    // */* stays in the list: some file managers report .html files with a
+    // generic or missing MIME type, and anything unparsable is reported.
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) viewModel.importHtml(uri)
+    }
+
     val openLink: (SavedLink) -> Unit = { link ->
         if (!openInBrowser(context, link.url)) {
             showMessage("No app can open this link")
