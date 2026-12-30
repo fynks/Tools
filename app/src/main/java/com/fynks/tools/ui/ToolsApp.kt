@@ -1,6 +1,5 @@
 package com.fynks.tools.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,6 +77,7 @@ fun ToolsApp(
         val openSettings: () -> Unit = remember { { showSettings = true } }
         val snackbarHostState = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
+        val saveableStateHolder = rememberSaveableStateHolder()
         val showMessage: (String) -> Unit = remember(scope, snackbarHostState) {
             { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
         }
@@ -107,6 +109,8 @@ fun ToolsApp(
 
         Scaffold(
             containerColor = palette.background,
+            // Each tab bar handles its own status/navigation bar insets.
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
                 AnimatedVisibility(
@@ -129,33 +133,34 @@ fun ToolsApp(
                     animationSpec = tween(150),
                     label = "tab"
                 ) { currentTab ->
-                    when (currentTab) {
-                        ToolsTab.READ -> ReaderTab(
-                            viewModel = readerViewModel,
-                            ui = readerUi,
-                            onSettings = openSettings,
-                            showMessage = showMessage
-                        )
-                        ToolsTab.LINKS -> LinksTab(
-                            viewModel = linksViewModel,
-                            state = linksUi,
-                            onSettings = openSettings,
-                            showMessage = showMessage
-                        )
-                        ToolsTab.KEYBOARD -> KeyboardTab(
-                            viewModel = keyboardViewModel,
-                            state = keyboardUi,
-                            onSettings = openSettings,
-                            showMessage = showMessage
-                        )
+                    saveableStateHolder.SaveableStateProvider(currentTab.name) {
+                        when (currentTab) {
+                            ToolsTab.READ -> ReaderTab(
+                                viewModel = readerViewModel,
+                                ui = readerUi,
+                                onSettings = openSettings,
+                                showMessage = showMessage
+                            )
+                            ToolsTab.LINKS -> LinksTab(
+                                viewModel = linksViewModel,
+                                state = linksUi,
+                                onSettings = openSettings,
+                                showMessage = showMessage
+                            )
+                            ToolsTab.KEYBOARD -> KeyboardTab(
+                                viewModel = keyboardViewModel,
+                                state = keyboardUi,
+                                onSettings = openSettings,
+                                showMessage = showMessage
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // One settings sheet for every tab. Registered after the tab
-        // content, so it wins back-press dispatch while open.
-        BackHandler(enabled = showSettings) { showSettings = false }
+        // One settings sheet for every tab. ModalBottomSheet handles its own
+        // back press, so the sheet animates away instead of popping abruptly.
         if (showSettings) {
             SettingsSheet(
                 settings = readerUi.settings,

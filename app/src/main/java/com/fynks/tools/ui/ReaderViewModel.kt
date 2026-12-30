@@ -142,8 +142,10 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
     // ---------------------------------------------------------------- recents
 
     fun removeRecent(entry: RecentEntry) {
-        val recents = store.removeRecent(entry.path, deleteFile = _ui.value.document?.path != entry.path)
-        _ui.value = _ui.value.copy(recents = recents)
+        val state = _ui.value
+        val open = state.showDocument && state.document?.path == entry.path
+        val recents = store.removeRecent(entry.path, deleteFile = !open)
+        _ui.value = state.copy(recents = recents)
     }
 
     fun clearRecents() {
@@ -181,7 +183,7 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
                 )
                 val recents = store.addRecent(
                     RecentEntry(
-                        name = name,
+                        name = document.name,
                         path = document.path ?: payload.file.absolutePath,
                         originalUri = originalUri,
                         sizeBytes = document.sizeBytes,

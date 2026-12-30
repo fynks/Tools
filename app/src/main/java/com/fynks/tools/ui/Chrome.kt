@@ -1,5 +1,9 @@
 package com.fynks.tools.ui
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -324,7 +328,11 @@ fun SearchBar(
         }
         if (query.isNotEmpty()) {
             Text(
-                text = if (matchCount == 0) "0" else "${currentMatch + 1}/$matchCount",
+                text = when {
+                    matchCount == 0 -> "0"
+                    currentMatch < 0 -> "–/$matchCount"
+                    else -> "${currentMatch + 1}/$matchCount"
+                },
                 modifier = Modifier.padding(start = 10.dp),
                 style = TextStyle(
                     fontFamily = FontFamily.SansSerif,
@@ -657,6 +665,31 @@ fun TocSheet(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Opens an http(s) link in a Chrome Custom Tab (matching the reader) and
+ * falls back to a plain VIEW intent when no Custom Tabs provider exists.
+ * Returns false when no app can handle the link.
+ */
+fun openInBrowser(context: Context, rawUrl: String): Boolean {
+    val uri = runCatching { Uri.parse(rawUrl.trim()) }.getOrNull() ?: return false
+    val scheme = uri.scheme?.lowercase() ?: return false
+    return try {
+        if (scheme == "http" || scheme == "https") {
+            CustomTabsIntent.Builder().build().launchUrl(context, uri)
+        } else {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+        }
+        true
+    } catch (_: Exception) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.fynks.tools.ui
 
-import android.content.ActivityNotFoundException
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -31,8 +32,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -49,7 +50,6 @@ import androidx.core.content.FileProvider
 import com.fynks.tools.core.LoadedDocument
 import com.fynks.tools.core.containsQuery
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -76,9 +76,10 @@ fun ReaderTab(
 
     var showToc by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
-    var searchOpen by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    var currentMatch by remember { mutableIntStateOf(-1) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var currentMatch by rememberSaveable { mutableStateOf(-1) }
+    var pendingScrollBlock by remember { mutableStateOf<Int?>(null) }
 
     val previewState = rememberLazyListState()
     val sourceState = rememberLazyListState()
@@ -101,6 +102,26 @@ fun ReaderTab(
     }
     LaunchedEffect(query, document?.path, ui.sourceMode) {
         currentMatch = -1
+    }
+    LaunchedEffect(showDocument) {
+        if (!showDocument) {
+            searchOpen = false
+            query = ""
+            currentMatch = -1
+            showToc = false
+            menuOpen = false
+            pendingScrollBlock = null
+        }
+    }
+    // When the contents sheet jumps from Source mode to Read mode, wait for
+    // the preview list to be composed before scrolling to the heading.
+    LaunchedEffect(ui.sourceMode) {
+        if (!ui.sourceMode) {
+            pendingScrollBlock?.let { blockIndex ->
+                pendingScrollBlock = null
+                previewState.animateScrollToItem(blockIndex + 1, -24)
+            }
+        }
     }
 
     val sourceLines = remember(document?.source) {
@@ -165,25 +186,26 @@ fun ReaderTab(
 
     fun openLink(raw: String) {
         val uri = runCatching { Uri.parse(raw.trim()) }.getOrNull() ?: return
-        val scheme = uri.scheme?.lowercase()
-        if (scheme == null) {
+        if (uri.scheme == null) {
             showMessage("That link points inside this document.")
             return
         }
-        try {
-            if (scheme == "http" || scheme == "https") {
-                androidx.browser.customtabs.CustomTabsIntent.Builder().build().launchUrl(context, uri)
-            } else {
-                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-            }
-        } catch (_: ActivityNotFoundException) {
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-            } catch (_: Exception) {
-                showMessage("No app can open that link.")
-            }
-        } catch (_: Exception) {
+        if (!openInBrowser(context, raw)) {
             showMessage("No app can open that link.")
+        }
+    }
+
+    fun pasteClipboardText() {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val text = clipboard?.primaryClip
+            ?.takeIf { it.itemCount > 0 }
+            ?.getItemAt(0)
+            ?.coerceToText(context)
+            ?.toString()
+        if (text.isNullOrBlank()) {
+            showMessage("Clipboard is empty.")
+        } else {
+            viewModel.openSharedText(text)
         }
     }
 
@@ -327,6 +349,7 @@ fun ReaderTab(
                     recents = ui.recents,
                     onOpenFile = { filePicker.launch(arrayOf("*/*")) },
                     onOpenWelcome = { viewModel.openWelcome() },
+                    onPasteText = { pasteClipboardText() },
                     onOpenRecent = { entry -> viewModel.openPath(entry.path, entry.originalUri, entry.name) },
                     onRemoveRecent = { entry -> viewModel.removeRecent(entry) },
                     onClearRecents = { viewModel.clearRecents() },
@@ -349,10 +372,13 @@ fun ReaderTab(
             headings = document.headings,
             onPick = { heading ->
                 showToc = false
-                if (ui.sourceMode) viewModel.setSourceMode(false)
-                scope.launch {
-                    delay(60)
-                    previewState.animateScrollToItem(heading.blockIndex + 1, -24)
+                if (ui.sourceMode) {
+                    pendingScrollBlock = heading.blockIndex
+                    viewModel.setSourceMode(false)
+                } else {
+                    scope.launch {
+                        previewState.animateScrollToItem(heading.blockIndex + 1, -24)
+                    }
                 }
             },
             onDismiss = { showToc = false }

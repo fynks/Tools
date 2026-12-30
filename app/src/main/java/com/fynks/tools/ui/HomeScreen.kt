@@ -40,6 +40,7 @@ fun HomeScreen(
     recents: List<RecentEntry>,
     onOpenFile: () -> Unit,
     onOpenWelcome: () -> Unit,
+    onPasteText: () -> Unit,
     onOpenRecent: (RecentEntry) -> Unit,
     onRemoveRecent: (RecentEntry) -> Unit,
     onClearRecents: () -> Unit,
@@ -88,6 +89,17 @@ fun HomeScreen(
                 TextButton(onClick = onOpenWelcome) {
                     Text(
                         text = "Welcome guide",
+                        style = TextStyle(
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp,
+                            color = palette.onBackground
+                        )
+                    )
+                }
+                TextButton(onClick = onPasteText) {
+                    Text(
+                        text = "Paste text",
                         style = TextStyle(
                             fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.Medium,

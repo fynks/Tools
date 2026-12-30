@@ -2,8 +2,6 @@ package com.fynks.tools.ui
 
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -52,6 +50,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -88,9 +87,7 @@ fun LinksTab(
     }
 
     val openLink: (SavedLink) -> Unit = { link ->
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)))
-        } catch (_: Exception) {
+        if (!openInBrowser(context, link.url)) {
             showMessage("No app can open this link")
         }
     }
@@ -292,6 +289,7 @@ private fun LinkSearchField(
 ) {
     val palette = LocalToolsPalette.current
     val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
@@ -323,6 +321,7 @@ private fun LinkSearchField(
                             imeAction = ImeAction.Search,
                             keyboardType = KeyboardType.Text
                         ),
+                        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                         decorationBox = { inner ->
                             Box {
                                 if (query.isEmpty()) {
@@ -532,11 +531,18 @@ private fun AddLinkDialog(
     val titleFocus = remember { FocusRequester() }
     val urlFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { urlFocus.requestFocus() }
+    fun normalizeInput(raw: String): String? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return null
+        val candidate = if (trimmed.contains("://")) trimmed else "https://$trimmed"
+        return candidate.takeIf { LinkCanonicalizer.normalize(it) != null }
+    }
     fun saveLink() {
-        if (LinkCanonicalizer.normalize(url) == null) {
+        val normalized = normalizeInput(url)
+        if (normalized == null) {
             showError = true
         } else {
-            onAdd(url, title)
+            onAdd(normalized, title)
         }
     }
     val fieldColors = OutlinedTextFieldDefaults.colors(
@@ -593,8 +599,10 @@ private fun AddLinkDialog(
                         ?.getItemAt(0)
                         ?.coerceToText(context)
                         ?.toString()
-                    val candidate = pasted?.let { LinkCanonicalizer.extractUrl(it) ?: it.trim() }
-                    if (!candidate.isNullOrBlank()) {
+                    val text = pasted?.trim().orEmpty()
+                    val candidate = LinkCanonicalizer.extractUrl(text)
+                        ?: text.takeIf { it.isNotEmpty() && !it.any { ch -> ch.isWhitespace() } }
+                    if (candidate != null) {
                         url = candidate
                         showError = false
                     }
