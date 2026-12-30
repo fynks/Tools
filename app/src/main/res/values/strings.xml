@@ -6,4 +6,8 @@
     <string name="tile_fallback_toast">Couldn\'t flip. Opening chooser.</string>
     <string name="tile_state_switch_to">Switch to %1$s</string>
     <string name="tile_state_open_chooser">Open keyboard chooser</string>
+    <string name="share_link_saved">Link saved</string>
+    <string name="share_link_duplicate">Already saved</string>
+    <string name="share_link_invalid">Not a valid http or https link</string>
+    <string name="share_link_error">Could not save link</string>
 </resources>

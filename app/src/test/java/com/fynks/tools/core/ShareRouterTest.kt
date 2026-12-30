@@ -2,6 +2,7 @@ package com.fynks.tools.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -74,5 +75,24 @@ class ShareRouterTest {
         assertTrue(ShareRouter.isSingleUrl("https://example.com/a"))
         assertFalse(ShareRouter.isSingleUrl("see https://example.com/a"))
         assertFalse(ShareRouter.isSingleUrl("just text"))
+    }
+
+    @Test
+    fun `share drafts are built for links only`() {
+        val draft = ShareRouter.draftFromShare("Example article\nhttps://Example.com/article")
+        assertEquals("https://Example.com/article", draft?.url)
+        assertEquals("Example article", draft?.title)
+
+        assertEquals(
+            "guide.md",
+            ShareRouter.draftFromShare("https://example.com/notes/guide.md")?.title
+        )
+        assertEquals(
+            "Custom title",
+            ShareRouter.draftFromShare("https://example.com/a", "Custom title")?.title
+        )
+        assertNull(ShareRouter.draftFromShare("# Notes\n\nSee [docs](https://example.com/docs)."))
+        assertNull(ShareRouter.draftFromShare("just a note"))
+        assertNull(ShareRouter.draftFromShare(null))
     }
 }

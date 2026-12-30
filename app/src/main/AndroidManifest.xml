@@ -39,10 +39,9 @@
         tools:targetApi="33">
 
         <!--
-          A single activity handles every way content can arrive:
-          launcher, "share to Tools", "open with Tools" from a file manager.
-          MainActivity routes each intent: Markdown files and documents to
-          the reader, links to the Links tab (see ShareRouter).
+          The visible app: launcher, "open with Tools" from a file manager,
+          multi-file shares, and forwarded document shares. Shared links are
+          handled headlessly by ShareActivity so Tools' UI never opens.
           configChanges keeps Compose state (scroll position, reading
           progress) intact across rotation / dark-mode changes.
         -->
@@ -57,23 +56,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-
-            <!-- Share a single .md file (or plain text) to Tools. -->
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/markdown" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/x-markdown" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
             </intent-filter>
 
             <!-- Share several files: Tools opens the first Markdown file. -->
@@ -149,6 +131,40 @@
                 <data
                     android:scheme="file"
                     android:pathPattern=".*\\.mdown" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          Headless share target for single-item text shares. A shared link is
+          saved in the background by LinkSaver and this activity finishes in
+          onCreate, so Tools' UI never opens and the sharing app stays in the
+          foreground. Document shares are forwarded to MainActivity.
+          Empty taskAffinity + singleInstance keep MainActivity's task out of
+          the foreground even when Tools is already open, and the transparent
+          theme prevents a window flash.
+        -->
+        <activity
+            android:name=".ShareActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleInstance"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Tools.Share">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/markdown" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/x-markdown" />
             </intent-filter>
         </activity>
 
