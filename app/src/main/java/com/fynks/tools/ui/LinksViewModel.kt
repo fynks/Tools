@@ -1,7 +1,6 @@
 package com.fynks.tools.ui
 
 import android.app.Application
-import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
@@ -9,11 +8,11 @@ import androidx.lifecycle.viewModelScope
 import com.fynks.tools.core.HtmlExporter
 import com.fynks.tools.core.LinkCanonicalizer
 import com.fynks.tools.core.LinkDraft
-import com.fynks.tools.core.PageMetadataFetcher
 import com.fynks.tools.core.SaveResult
 import com.fynks.tools.core.SavedLink
+import com.fynks.tools.data.LinkSaveOutcome
+import com.fynks.tools.data.LinkSaver
 import com.fynks.tools.data.LinkStore
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,9 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /** A snackbar message with an optional one-shot action. */
@@ -58,12 +55,11 @@ data class LinksUiState(
         }
 }
 
-/** Owns all link state and serializes writes so rapid shares cannot race each other. */
+/** Owns all link UI state; persistence lives in the shared [LinkSaver]. */
 class LinksViewModel(application: Application) : AndroidViewModel(application) {
-    private val store = LinkStore(application)
+    private val store = LinkStore.getInstance(application)
+    private val linkSaver = LinkSaver.getInstance(application)
     private val mutex = Mutex()
-    private val metadataSemaphore = Semaphore(2)
-    private val metadataFetcher: PageMetadataFetcher by lazy { PageMetadataFetcher() }
 
     private val _uiState = MutableStateFlow(LinksUiState())
     val uiState: StateFlow<LinksUiState> = _uiState.asStateFlow()
@@ -75,86 +71,40 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             mutex.withLock { reloadLocked() }
         }
-    }
-
-    /** Called only for a new share intent, not on every activity recreation. */
-    fun onIntent(intent: Intent) {
-        val action = intent.action
-        if (action != Intent.ACTION_SEND && action != Intent.ACTION_VIEW) return
-        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: intent.dataString
-        if (text == null) {
-            showMessage("Share a valid http or https link")
-            return
+        // A background share can land while Tools is already open.
+        viewModelScope.launch {
+            linkSaver.changes.collect {
+                mutex.withLock { reloadLocked() }
+            }
         }
-        val title = intent.getCharSequenceExtra(Intent.EXTRA_TITLE)?.toString()
-            ?: intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString()
-        saveDraft(LinkCanonicalizer.fromShared(text, title), fromShare = true)
     }
 
     fun addLink(url: String, title: String) {
         saveDraft(LinkCanonicalizer.fromShared(url, title))
     }
 
-    private fun saveDraft(draft: LinkDraft?, fromShare: Boolean = false) {
+    private fun saveDraft(draft: LinkDraft?) {
         viewModelScope.launch {
-            val (savedLink, message) = mutex.withLock {
-                val result = withContext(Dispatchers.IO) {
-                    if (draft == null) SaveResult.INVALID else store.add(draft)
-                }
-                val links = withContext(Dispatchers.IO) { store.all() }
-                _uiState.update { current ->
-                    current.copy(
-                        links = links,
-                        searchVisible = if (fromShare) false else current.searchVisible,
-                        query = if (fromShare) "" else current.query,
-                        addDialogVisible = false
-                    )
-                }
-                val message = LinksMessage(
-                    when (result) {
-                        SaveResult.SAVED -> "Link saved"
-                        SaveResult.DUPLICATE -> "Already saved"
-                        SaveResult.INVALID -> "Enter a valid http or https link"
-                        SaveResult.ERROR -> "Could not save link"
-                    }
+            val outcome = draft?.let { linkSaver.save(it) }
+                ?: LinkSaveOutcome(SaveResult.INVALID)
+            val links = withContext(Dispatchers.IO) { store.all() }
+            _uiState.update { current ->
+                current.copy(
+                    links = links,
+                    addDialogVisible = false
                 )
-                val found = if (result == SaveResult.SAVED && draft != null) {
-                    val canonical = LinkCanonicalizer.normalize(draft.url)
-                    links.firstOrNull { it.canonicalUrl == canonical }
-                } else {
-                    null
-                }
-                found to message
             }
-            // Emitted outside the lock: a slow or absent collector can never stall writes.
+            val message = LinksMessage(
+                when (outcome.result) {
+                    SaveResult.SAVED -> "Link saved"
+                    SaveResult.DUPLICATE -> "Already saved"
+                    SaveResult.INVALID -> "Enter a valid http or https link"
+                    SaveResult.ERROR -> "Could not save link"
+                }
+            )
             _messages.emit(message)
-            if (savedLink != null) fetchMetadata(savedLink)
-        }
-    }
-
-    /** Network work stays outside the write mutex. Only two requests run at once. */
-    private suspend fun fetchMetadata(link: SavedLink) {
-        metadataSemaphore.withPermit {
-            val metadata = withContext(Dispatchers.IO) {
-                try {
-                    metadataFetcher.fetch(link.url)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    null
-                }
-            }
-            if (metadata != null) {
-                mutex.withLock {
-                    val updated = withContext(Dispatchers.IO) {
-                        store.updateMetadata(link.id, metadata)
-                    }
-                    if (updated) {
-                        val links = withContext(Dispatchers.IO) { store.all() }
-                        _uiState.update { it.copy(links = links) }
-                    }
-                }
-            }
+            val link = outcome.link
+            if (link != null) linkSaver.fetchMetadata(link)
         }
     }
 

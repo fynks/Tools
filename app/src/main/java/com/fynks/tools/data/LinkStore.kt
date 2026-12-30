@@ -132,8 +132,20 @@ class LinkStore(context: Context) {
         return written
     }
 
-    private companion object {
-        const val PREFS_NAME = "tools_links"
-        const val KEY_LINKS = "links"
+    companion object {
+        private const val PREFS_NAME = "tools_links"
+        private const val KEY_LINKS = "links"
+
+        @Volatile
+        private var shared: LinkStore? = null
+
+        /**
+         * One store per process. Background shares and the UI must share the
+         * in-memory cache, otherwise one would see a stale link list.
+         */
+        fun getInstance(context: Context): LinkStore =
+            shared ?: synchronized(this) {
+                shared ?: LinkStore(context.applicationContext).also { shared = it }
+            }
     }
 }

@@ -9,8 +9,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import com.fynks.tools.core.ShareDestination
 import com.fynks.tools.core.ShareRouter
+import com.fynks.tools.data.LinkSaver
 import com.fynks.tools.ui.KeyboardViewModel
 import com.fynks.tools.ui.LinksViewModel
 import com.fynks.tools.ui.ReaderViewModel
@@ -22,7 +22,9 @@ import com.fynks.tools.ui.ToolsViewModel
  * incoming intent to the right tool:
  *
  * - a shared/opened Markdown file (stream, VIEW) → reader, Read tab
- * - shared text → [ShareRouter] decides document vs saved link
+ * - shared document text → reader, Read tab
+ * - shared/opened links → saved by [LinkSaver] without showing this activity
+ *   (normally via [ShareActivity]; handled here too for explicit intents)
  * - an explicit tab extra (`tab` = read|links|keyboard) → that tab
  *
  * Rotation, dark-mode flips and HyperOS background kills don't lose state:
@@ -81,12 +83,17 @@ class MainActivity : ComponentActivity() {
 
     private fun handleSend(intent: Intent) {
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()
-        if (!text.isNullOrEmpty() && ShareRouter.classify(text) == ShareDestination.LINK) {
-            // Browsers (e.g. Chrome) attach a preview thumbnail URI in clipData
-            // for the Android Sharesheet alongside EXTRA_TEXT when sharing a link.
-            // Classify link text before checking stream/clipData URIs.
-            linksViewModel.onIntent(intent)
-            toolsViewModel.openTabByName("links")
+        val title = intent.getCharSequenceExtra(Intent.EXTRA_TITLE)?.toString()
+            ?: intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString()
+        // Browsers (e.g. Chrome) attach a preview thumbnail URI in clipData
+        // for the Android Sharesheet alongside EXTRA_TEXT when sharing a link.
+        // Classify link text before checking stream/clipData URIs.
+        val draft = ShareRouter.draftFromShare(text, title)
+        if (draft != null) {
+            // ShareActivity normally handles link shares headlessly; keep the
+            // same behaviour if one arrives here through an explicit intent.
+            LinkSaver.getInstance(applicationContext).saveInBackground(draft)
+            finish()
             return
         }
         if (streamUri(intent) != null) {
@@ -105,8 +112,11 @@ class MainActivity : ComponentActivity() {
         val scheme = data?.scheme?.lowercase()
         if (scheme == "http" || scheme == "https") {
             // URLs always go to Links. The reader only opens local files.
-            linksViewModel.onIntent(intent)
-            toolsViewModel.openTabByName("links")
+            val draft = ShareRouter.draftFromShare(data.toString())
+            if (draft != null) {
+                LinkSaver.getInstance(applicationContext).saveInBackground(draft)
+                finish()
+            }
             return
         }
         if (scheme == "content" || scheme == "file") {

@@ -46,6 +46,16 @@ object ShareRouter {
         return if (shortShare) ShareDestination.LINK else ShareDestination.READER_TEXT
     }
 
+    /**
+     * Builds a link draft from shared plain text, or null when [text] should
+     * open as a document. Shared by the headless share handler and the main
+     * activity so both agree on what counts as a saved link.
+     */
+    fun draftFromShare(text: String?, explicitTitle: String? = null): LinkDraft? {
+        if (text.isNullOrEmpty() || classify(text) != ShareDestination.LINK) return null
+        return LinkCanonicalizer.fromShared(text, explicitTitle)
+    }
+
     fun isSingleUrl(text: String): Boolean {
         if (text.isEmpty() || text.any { it.isWhitespace() }) return false
         val lower = text.lowercase(Locale.ROOT)
