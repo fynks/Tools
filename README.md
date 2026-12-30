@@ -36,7 +36,7 @@ Tools combines three focused utilities into one lightweight Android app:
 | Tool | What it does |
 | :--- | :--- |
 | **Read** | Opens local `.md` files, shared Markdown, and pasted text in a quiet, serif reading view. |
-| **Links** | Saves shared or manually added links, fetches titles and descriptions in the background, and makes them searchable. |
+| **Links** | Saves shared or manually added links, imports links from HTML files, fetches titles and descriptions in the background, and makes them searchable. |
 | **Keyboard** | Opens Android's keyboard chooser in one tap — from the app or a Quick Settings tile — with optional root switching between SwiftKey and Gboard. |
 
 It asks for no account, shows no ads, and has no analytics, tracking, or cloud sync.
@@ -59,7 +59,7 @@ A Markdown reader built on Md. Open or share local `.md` files, or paste text st
 
 ### Links
 
-A link saver built on linked. Shared links are kept here while title and description are fetched in the background. Search, manual add, duplicate detection, undoable delete, and HTML export are included.
+A link saver built on linked. Shared links are kept here while title and description are fetched in the background. Search, manual add, duplicate detection, undoable delete, HTML import/export, and sharing an HTML file to bulk-save its links are included.
 
 ### Keyboard
 
@@ -76,7 +76,7 @@ Release builds share one signing key, so new versions install straight over olde
 
 ## What a share does
 
-File shares always open in the reader. URLs always go to Links; the reader never fetches them. Plain text follows a small, tested router (`ShareRouter`, covered by `ShareRouterTest`):
+File shares always open in the reader — except HTML files (below). URLs always go to Links; the reader never fetches them. Plain text follows a small, tested router (`ShareRouter`, covered by `ShareRouterTest`):
 
 1. A single URL is saved as a link, even one ending in `.md`.
 2. Short text wrapped around a URL (`Title\nhttps://…`) is saved as a link.
@@ -85,6 +85,9 @@ File shares always open in the reader. URLs always go to Links; the reader never
 > [!NOTE]
 > Links are saved through the headless `ShareActivity` and the application-scoped `LinkSaver`. The activity finishes in `onCreate`, so **Tools' UI never opens** and the app you shared from stays in the foreground. A short toast confirms "Link saved" / "Already saved", and title/description are fetched in the background (at most two requests at once). Document shares are forwarded to `MainActivity` and open the reader.
 
+> [!IMPORTANT]
+> Sharing or opening an **HTML file** is the one share that asks first. Tools reads the file, counts its links, and shows a dialog: declining closes Tools and saves nothing; accepting stores the new links in Links (duplicates skipped) and fetches titles/descriptions for all of them in parallel (up to six at once). The same import is available from Link tools → **Import HTML** without leaving the Links tab.
+
 ## Features
 
 | Area | Highlights |
@@ -92,7 +95,7 @@ File shares always open in the reader. URLs always go to Links; the reader never
 | **Markdown** | Headings, lists, tickable task lists, blockquotes, code blocks with copy button, tables, relative and `content://` images, https images, and links in browser tabs. |
 | **Reader controls** | Contents, in-document search, Read/Source switch, reading progress, share, copy Markdown, system/light/dark theme, and text size from 15–23sp. |
 | **Recents** | Keeps the last 15 opened files in private storage so they survive temporary share grants and reboots. |
-| **Links** | Save by sharing or by hand (URL + optional title). Duplicates are caught by canonical URL ("Already saved"). Tap to open, long-press to delete, undo in the snackbar. Search by title, description, or URL. Export all links as one HTML file, or delete everything. |
+| **Links** | Save by sharing or by hand (URL + optional title), or import an HTML file (bookmark export, Tools export, saved page): new links are stored in one batch and their metadata fetched in parallel. Duplicates are caught by canonical URL ("Already saved"). Tap to open, long-press to delete, undo in the snackbar. Search by title, description, or URL. Export all links as one HTML file, or delete everything. |
 | **Keyboard** | Shows the current keyboard and both flip targets at a glance. "Open keyboard chooser" needs no permissions. Root flips run `ime set` and verify the setting changed; failures fall back to the chooser. The tile shows the current keyboard and what a tap switches to; long-press opens the chooser. Android 13+ can add the tile from the Keyboard tab. |
 
 ## Build
@@ -149,19 +152,20 @@ Set `TOOLS_KEYSTORE_FILE`, `TOOLS_KEYSTORE_PASSWORD`, `TOOLS_KEY_ALIAS`, and `TO
 | :--- | :--- |
 | `MainActivity.kt` | Hosts Compose; routes document intents (files → reader, text → router, tab extra → tab) |
 | `ShareActivity.kt`, `data/LinkSaver.kt`, `data/LinkStore.kt` | Headless share target, application-scoped save + metadata fetch, shared link store |
+| `HtmlImportActivity.kt`, `data/HtmlLinkImporter.kt`, `core/HtmlLinkExtractor.kt` | HTML-file confirmation dialog, bounded file reading, anchor extraction |
 | `ui/ToolsApp.kt`, `ui/ToolsViewModel.kt` | Scaffold, bottom bar, one snackbar host, one settings sheet, selected tab |
 | `ui/ReaderTab.kt`, `ui/ReaderViewModel.kt` | Md library and reader |
 | `ui/DocumentView.kt`, `ui/InlineText.kt` | Block/inline rendering, code highlighting |
 | `core/MarkdownConverter.kt`, `core/Model.kt` | CommonMark → block model |
 | `ui/LinksTab.kt`, `ui/LinksViewModel.kt` | linked library, dialogs, export |
-| `core/LinkCanonicalizer.kt`, `core/PageMetadata*.kt`, `core/HtmlExporter.kt` | URL rules, metadata, HTML export |
+| `core/LinkCanonicalizer.kt`, `core/PageMetadata*.kt`, `core/HtmlExporter.kt`, `core/HtmlLinkExtractor.kt` | URL rules, metadata, HTML export/import |
 | `ui/KeyboardTab.kt`, `ui/KeyboardViewModel.kt` | Current keyboard, chooser, flip, tile request |
 | `keyboard/PickerActivity.kt` | Chooser window; its timing/focus lifecycle is load-bearing, so read the comments |
 | `keyboard/PickerTileService.kt`, `keyboard/KeyboardFlip.kt` | Quick Settings tile; optional root flip |
 | `core/ShareRouter.kt` | Document-or-link decision for shared text |
 | `data/DocumentStore.kt`, `data/LinkStore.kt` | Private storage: settings, recents, links |
 
-Pure Kotlin/Java, no native code. `minSdk 26`, `targetSdk 36`, edge-to-edge, predictive back. Parsing and file IO run off the main thread; metadata fetches are capped at 2 concurrent. Release uses full R8 and resource shrinking.
+Pure Kotlin/Java, no native code. `minSdk 26`, `targetSdk 36`, edge-to-edge, predictive back. Parsing and file IO run off the main thread; single-link metadata fetches are capped at 2 concurrent, HTML-import batches fetch up to 6 at once. Release uses full R8 and resource shrinking.
 
 Opened files are copied into private storage: share grants are temporary, and recents must survive a reboot.
 

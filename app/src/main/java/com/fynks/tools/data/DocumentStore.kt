@@ -129,7 +129,7 @@ class DocumentStore(context: Context) {
             .take(16)
         val base = name
             .substringBeforeLast('.', missingDelimiterValue = name)
-            .replace(Regex("[^A-Za-z0-9._-]+"), "_")
+            .replace(UNSAFE_NAME_CHARS, "_")
             .trim('_', '.')
             .take(48)
             .ifBlank { "document" }
@@ -157,5 +157,6 @@ class DocumentStore(context: Context) {
         const val KEY_RECENTS = "recents"
         const val MAX_RECENTS = 15
         const val MAX_KEPT_ORPHANS = 5
+        private val UNSAFE_NAME_CHARS = Regex("[^A-Za-z0-9._-]+")
     }
 }

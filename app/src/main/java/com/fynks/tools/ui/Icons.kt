@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
  */
 enum class AppIconKind {
     SEARCH, CLOSE, BACK, MORE, SHARE, LIST, SLIDERS, DOCUMENT, COPY, CHECK,
-    CHEVRON_UP, CHEVRON_DOWN, ADD, DELETE, EXPORT, OPEN, LINK, KEYBOARD
+    CHEVRON_UP, CHEVRON_DOWN, ADD, DELETE, EXPORT, IMPORT, OPEN, LINK, KEYBOARD
 }
 
 @Composable
@@ -188,6 +188,12 @@ fun AppIcon(
             AppIconKind.EXPORT -> {
                 line(0.5f, 0.16f, 0.5f, 0.64f)
                 poly(0.31f, 0.45f, 0.5f, 0.64f, 0.69f, 0.45f)
+                poly(0.22f, 0.68f, 0.22f, 0.84f, 0.78f, 0.84f, 0.78f, 0.68f)
+            }
+            AppIconKind.IMPORT -> {
+                // Tray with an up arrow: bring a file out of the tray in.
+                line(0.5f, 0.64f, 0.5f, 0.2f)
+                poly(0.32f, 0.38f, 0.5f, 0.2f, 0.68f, 0.38f)
                 poly(0.22f, 0.68f, 0.22f, 0.84f, 0.78f, 0.84f, 0.78f, 0.68f)
             }
             AppIconKind.OPEN -> {

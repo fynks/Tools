@@ -10,9 +10,11 @@ import com.fynks.tools.core.LinkCanonicalizer
 import com.fynks.tools.core.LinkDraft
 import com.fynks.tools.core.SaveResult
 import com.fynks.tools.core.SavedLink
+import com.fynks.tools.data.HtmlLinkImporter
 import com.fynks.tools.data.LinkSaveOutcome
 import com.fynks.tools.data.LinkSaver
 import com.fynks.tools.data.LinkStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,7 +43,8 @@ data class LinksUiState(
     val addDialogVisible: Boolean = false,
     val deleteDialogVisible: Boolean = false,
     val linkPendingDeletion: SavedLink? = null,
-    val exportInProgress: Boolean = false
+    val exportInProgress: Boolean = false,
+    val importInProgress: Boolean = false
 ) {
     val visibleLinks: List<SavedLink>
         get() {
@@ -59,6 +62,7 @@ data class LinksUiState(
 class LinksViewModel(application: Application) : AndroidViewModel(application) {
     private val store = LinkStore.getInstance(application)
     private val linkSaver = LinkSaver.getInstance(application)
+    private val htmlImporter = HtmlLinkImporter(application)
     private val mutex = Mutex()
 
     private val _uiState = MutableStateFlow(LinksUiState())
@@ -175,6 +179,37 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
                 LinksMessage(if (cleared) "All links deleted" else "Could not delete links")
             }
             _messages.emit(message)
+        }
+    }
+
+    /**
+     * Imports every link in a picked HTML file (bookmark export, Tools'
+     * own export, any saved page). New links are stored in one batch, then
+     * their metadata is fetched in parallel; cards fill in as results land.
+     */
+    fun importHtml(uri: Uri) {
+        if (_uiState.value.importInProgress) return
+        _uiState.update { it.copy(importInProgress = true) }
+        viewModelScope.launch {
+            var savedLinks: List<SavedLink> = emptyList()
+            val message: String = try {
+                val drafts = withContext(Dispatchers.IO) { htmlImporter.readDrafts(uri) }
+                if (drafts.isEmpty()) {
+                    "No links found in that HTML file"
+                } else {
+                    val outcome = linkSaver.saveBatch(drafts)
+                    savedLinks = outcome.savedLinks
+                    mutex.withLock { reloadLocked() }
+                    outcome.describe()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                "Couldn't read that HTML file"
+            }
+            _uiState.update { it.copy(importInProgress = false) }
+            _messages.emit(LinksMessage(message))
+            if (savedLinks.isNotEmpty()) linkSaver.fetchMetadataBatch(savedLinks)
         }
     }
 

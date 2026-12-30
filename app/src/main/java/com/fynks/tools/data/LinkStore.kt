@@ -11,6 +11,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
+/** Result of [LinkStore.addAll]: what was written, skipped, or failed. */
+data class BatchAddOutcome(
+    val savedLinks: List<SavedLink>,
+    val duplicates: Int,
+    val invalid: Int,
+    val failed: Boolean = false
+)
+
 /**
  * Small on-device store. The list is intentionally kept in SharedPreferences:
  * linked has no account, database migrations or background sync to maintain.
@@ -42,16 +50,80 @@ class LinkStore(context: Context) {
         return if (writeLinks(listOf(saved) + current)) SaveResult.SAVED else SaveResult.ERROR
     }
 
+    /**
+     * Saves many drafts (an HTML import) in one write. Duplicates — against
+     * the library and within the batch itself — and invalid URLs are counted
+     * and skipped. The batch shares one timestamp, so file order is the
+     * order shown at the top of the library.
+     */
+    @Synchronized
+    fun addAll(drafts: List<LinkDraft>): BatchAddOutcome {
+        if (drafts.isEmpty()) return BatchAddOutcome(emptyList(), duplicates = 0, invalid = 0)
+        val current = all()
+        val known = current.mapTo(HashSet()) { it.canonicalUrl }
+        val now = System.currentTimeMillis()
+        val fresh = mutableListOf<SavedLink>()
+        var duplicates = 0
+        var invalid = 0
+        drafts.forEach { draft ->
+            val canonical = LinkCanonicalizer.normalize(draft.url)
+            if (canonical == null) {
+                invalid++
+                return@forEach
+            }
+            if (!known.add(canonical)) {
+                duplicates++
+                return@forEach
+            }
+            val title = draft.title.trim().ifBlank { LinkCanonicalizer.titleFor(draft.url) }.take(120)
+            fresh += SavedLink(
+                id = UUID.randomUUID().toString(),
+                url = draft.url.trim(),
+                title = title,
+                canonicalUrl = canonical,
+                createdAt = now
+            )
+        }
+        if (fresh.isEmpty()) return BatchAddOutcome(emptyList(), duplicates, invalid)
+        return if (writeLinks(fresh + current)) {
+            BatchAddOutcome(fresh, duplicates, invalid)
+        } else {
+            BatchAddOutcome(emptyList(), duplicates, invalid, failed = true)
+        }
+    }
+
     /** Saves metadata only if the link still exists. Existing custom titles are preserved. */
     @Synchronized
     fun updateMetadata(id: String, metadata: LinkMetadata): Boolean {
         val current = all()
         val index = current.indexOfFirst { it.id == id }
         if (index < 0) return false
+        val updatedLinks = current.toMutableList()
+            .apply { set(index, withMetadata(current[index], metadata)) }
+        return writeLinks(updatedLinks)
+    }
 
-        val link = current[index]
+    /**
+     * Applies many metadata results (one HTML import) with a single write,
+     * instead of rewriting the whole library JSON once per fetched page.
+     */
+    @Synchronized
+    fun updateMetadataBatch(updates: List<Pair<String, LinkMetadata>>): Boolean {
+        if (updates.isEmpty()) return false
+        val current = all()
+        val byId = updates.toMap()
+        var changed = false
+        val updatedLinks = current.map { link ->
+            val metadata = byId[link.id] ?: return@map link
+            changed = true
+            withMetadata(link, metadata)
+        }
+        return changed && writeLinks(updatedLinks)
+    }
+
+    private fun withMetadata(link: SavedLink, metadata: LinkMetadata): SavedLink {
         val fallbackTitle = LinkCanonicalizer.titleFor(link.url)
-        val updated = link.copy(
+        return link.copy(
             title = if (link.title == fallbackTitle && !metadata.title.isNullOrBlank()) {
                 metadata.title.orEmpty().take(160)
             } else {
@@ -60,8 +132,6 @@ class LinkStore(context: Context) {
             description = metadata.description?.takeUnless { it.isBlank() }?.take(300) ?: link.description,
             metadataFetchedAt = System.currentTimeMillis()
         )
-        val updatedLinks = current.toMutableList().apply { set(index, updated) }
-        return writeLinks(updatedLinks)
     }
 
     @Synchronized

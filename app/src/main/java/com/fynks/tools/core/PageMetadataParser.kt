@@ -29,10 +29,15 @@ object PageMetadataParser {
 
     private fun clean(value: String?, maxLength: Int): String? {
         if (value.isNullOrBlank()) return null
-        val text = Jsoup.parse(value).text().replace(Regex("\\s+"), " ").trim()
+        // Meta content is already entity-decoded by the outer parse; only
+        // values that actually contain markup need the extra strip pass.
+        val stripped = if (value.contains('<')) Jsoup.parse(value).text() else value
+        val text = stripped.replace(WHITESPACE, " ").trim()
         val taken = text.take(maxLength)
         // Drop a dangling high surrogate split by the cap.
         val trimmed = if (taken.isNotEmpty() && taken.last().isHighSurrogate()) taken.dropLast(1) else taken
         return trimmed.takeIf { it.isNotEmpty() }
     }
+
+    private val WHITESPACE = Regex("\\s+")
 }
