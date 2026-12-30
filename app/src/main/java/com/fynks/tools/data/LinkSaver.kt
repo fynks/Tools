@@ -3,6 +3,7 @@ package com.fynks.tools.data
 import android.content.Context
 import com.fynks.tools.core.LinkCanonicalizer
 import com.fynks.tools.core.LinkDraft
+import com.fynks.tools.core.LinkMetadata
 import com.fynks.tools.core.PageMetadataFetcher
 import com.fynks.tools.core.SaveResult
 import com.fynks.tools.core.SavedLink
@@ -12,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -60,7 +62,8 @@ data class BatchImportOutcome(
  * immediately so Tools' UI never opens. The save and the optional metadata
  * fetch continue in this application-scoped coroutine. The Links tab uses the
  * same instance, so both paths share one store, one write mutex and one
- * metadata semaphore. [changes] emits after every persisted update.
+ * metadata semaphore. [changes] emits after every persisted update
+ * (batch imports persist metadata in small flushes, not per page).
  */
 class LinkSaver private constructor(context: Context) {
     private val store = LinkStore.getInstance(context)
@@ -154,48 +157,81 @@ class LinkSaver private constructor(context: Context) {
     }
 
     /** Network work stays outside the write mutex; only two requests run at once. */
-    suspend fun fetchMetadata(link: SavedLink) = fetchMetadataWith(link, metadataSemaphore)
+    suspend fun fetchMetadata(link: SavedLink) {
+        val metadata = metadataSemaphore.withPermit { fetchRemoteMetadata(link) } ?: return
+        persistMetadata(link.id, metadata)
+    }
 
     /**
      * Fetches metadata for a whole import at once. [parallelism] requests
      * run concurrently (six by default, against two for a single share), so
      * a large HTML file fills in its titles/descriptions far sooner than
-     * one-by-one. Each result lands separately through the changes flow.
+     * one-by-one. Results stream back through a channel and are persisted
+     * [METADATA_FLUSH_SIZE] at a time: one library rewrite per batch
+     * instead of one per page, while cards still fill in progressively.
      */
     suspend fun fetchMetadataBatch(
         links: List<SavedLink>,
         parallelism: Int = BATCH_METADATA_PARALLELISM
     ) {
         if (links.isEmpty()) return
-        val batchSemaphore = Semaphore(parallelism.coerceAtLeast(1))
+        val semaphore = Semaphore(parallelism.coerceAtLeast(1))
+        val results = Channel<Pair<String, LinkMetadata>>(Channel.UNLIMITED)
         coroutineScope {
-            links.map { link -> async { fetchMetadataWith(link, batchSemaphore) } }.awaitAll()
+            val producers = links.map { link ->
+                async {
+                    val metadata = semaphore.withPermit { fetchRemoteMetadata(link) }
+                    if (metadata != null) results.send(link.id to metadata)
+                }
+            }
+            launch {
+                producers.awaitAll()
+                results.close()
+            }
+            val buffer = mutableListOf<Pair<String, LinkMetadata>>()
+            for (result in results) {
+                buffer += result
+                if (buffer.size >= METADATA_FLUSH_SIZE) {
+                    persistMetadataBatch(buffer)
+                    buffer.clear()
+                }
+            }
+            if (buffer.isNotEmpty()) persistMetadataBatch(buffer)
         }
     }
 
-    private suspend fun fetchMetadataWith(link: SavedLink, semaphore: Semaphore) {
-        semaphore.withPermit {
-            val metadata = withContext(Dispatchers.IO) {
-                try {
-                    metadataFetcher.fetch(link.url)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    null
-                }
-            }
-            if (metadata != null) {
-                val updated = writeMutex.withLock {
-                    withContext(Dispatchers.IO) { store.updateMetadata(link.id, metadata) }
-                }
-                if (updated) _changes.tryEmit(Unit)
+    /** One bounded page fetch; null when the page yields no metadata. */
+    private suspend fun fetchRemoteMetadata(link: SavedLink): LinkMetadata? =
+        withContext(Dispatchers.IO) {
+            try {
+                metadataFetcher.fetch(link.url)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
             }
         }
+
+    private suspend fun persistMetadata(id: String, metadata: LinkMetadata) {
+        val updated = writeMutex.withLock {
+            withContext(Dispatchers.IO) { store.updateMetadata(id, metadata) }
+        }
+        if (updated) _changes.tryEmit(Unit)
+    }
+
+    private suspend fun persistMetadataBatch(results: List<Pair<String, LinkMetadata>>) {
+        val updated = writeMutex.withLock {
+            withContext(Dispatchers.IO) { store.updateMetadataBatch(results) }
+        }
+        if (updated) _changes.tryEmit(Unit)
     }
 
     companion object {
         /** Concurrent metadata requests during an HTML import. */
         const val BATCH_METADATA_PARALLELISM = 6
+
+        /** Fetched results buffered before one batched store write. */
+        const val METADATA_FLUSH_SIZE = 8
 
         @Volatile
         private var instance: LinkSaver? = null

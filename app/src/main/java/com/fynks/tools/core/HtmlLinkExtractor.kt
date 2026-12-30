@@ -38,9 +38,11 @@ object HtmlLinkExtractor {
         return drafts.values.toList()
     }
 
+    private val WHITESPACE = Regex("\\s+")
+
     private fun cleanTitle(raw: String?): String? {
         if (raw.isNullOrBlank()) return null
-        val collapsed = raw.replace(Regex("\\s+"), " ").trim()
+        val collapsed = raw.replace(WHITESPACE, " ").trim()
         if (collapsed.isEmpty()) return null
         val taken = collapsed.take(120)
         // Drop a dangling high surrogate split by the cap.

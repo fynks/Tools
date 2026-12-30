@@ -98,10 +98,32 @@ class LinkStore(context: Context) {
         val current = all()
         val index = current.indexOfFirst { it.id == id }
         if (index < 0) return false
+        val updatedLinks = current.toMutableList()
+            .apply { set(index, withMetadata(current[index], metadata)) }
+        return writeLinks(updatedLinks)
+    }
 
-        val link = current[index]
+    /**
+     * Applies many metadata results (one HTML import) with a single write,
+     * instead of rewriting the whole library JSON once per fetched page.
+     */
+    @Synchronized
+    fun updateMetadataBatch(updates: List<Pair<String, LinkMetadata>>): Boolean {
+        if (updates.isEmpty()) return false
+        val current = all()
+        val byId = updates.toMap()
+        var changed = false
+        val updatedLinks = current.map { link ->
+            val metadata = byId[link.id] ?: return@map link
+            changed = true
+            withMetadata(link, metadata)
+        }
+        return changed && writeLinks(updatedLinks)
+    }
+
+    private fun withMetadata(link: SavedLink, metadata: LinkMetadata): SavedLink {
         val fallbackTitle = LinkCanonicalizer.titleFor(link.url)
-        val updated = link.copy(
+        return link.copy(
             title = if (link.title == fallbackTitle && !metadata.title.isNullOrBlank()) {
                 metadata.title.orEmpty().take(160)
             } else {
@@ -110,8 +132,6 @@ class LinkStore(context: Context) {
             description = metadata.description?.takeUnless { it.isBlank() }?.take(300) ?: link.description,
             metadataFetchedAt = System.currentTimeMillis()
         )
-        val updatedLinks = current.toMutableList().apply { set(index, updated) }
-        return writeLinks(updatedLinks)
     }
 
     @Synchronized

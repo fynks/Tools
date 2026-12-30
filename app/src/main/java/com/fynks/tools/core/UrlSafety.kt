@@ -4,6 +4,8 @@ import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.URI
+import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Guards automatic fetches against private-network targets.
@@ -16,6 +18,19 @@ import java.net.URI
  * link still opens the browser.
  */
 object UrlSafety {
+
+    /**
+     * Hosts already resolved to public addresses this session. The check
+     * runs a DNS lookup, and callers hit it per fetch and per document
+     * image — often for the same host many times over. Only public
+     * verdicts are cached: a private or unresolvable verdict is always
+     * re-checked, so a transient failure or a host that later becomes
+     * public is never stuck. App-started fetches still get the
+     * authoritative per-connect verdict from SafeDns; this cache only
+     * spares repeat lookups (and is the image gate's repeat-hit path).
+     */
+    private val publicHosts: MutableSet<String> =
+        Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
 
     /** True when [rawUrl] is http/https and its host is a public address. */
     fun isSafeHttpUrl(rawUrl: String): Boolean {
@@ -34,6 +49,7 @@ object UrlSafety {
     fun isPrivateHost(host: String): Boolean {
         val normalized = host.trim().trim('[', ']').lowercase()
         if (normalized == "localhost" || normalized.endsWith(".local")) return true
+        if (normalized in publicHosts) return false
         val addresses = try {
             InetAddress.getAllByName(normalized)
         } catch (_: Exception) {
@@ -41,7 +57,9 @@ object UrlSafety {
             // fail closed rather than handing it to the HTTP stack.
             return true
         }
-        return addresses.any { !isPublicAddress(it) }
+        val unknown = addresses.any { !isPublicAddress(it) }
+        if (!unknown && addresses.isNotEmpty()) publicHosts.add(normalized)
+        return unknown
     }
 
     /** True when [address] is a globally routable unicast address. */

@@ -243,9 +243,9 @@ object MarkdownConverter {
 
     private fun stripHtml(html: String): String {
         var text = IMG_TAG.replace(html, " ")
-        text = text.replace(Regex("(?i)<br[^>]*>"), "\n")
-        text = text.replace(Regex("(?i)</(p|div|li|tr|h[1-6])>"), "\n")
-        text = text.replace(Regex("<[^>]+>"), "")
+        text = text.replace(BR_TAG, "\n")
+        text = text.replace(BLOCK_CLOSE_TAG, "\n")
+        text = text.replace(ANY_TAG, "")
         text = decodeEntities(text)
         return text.lineSequence()
             .map { it.trim() }
@@ -253,16 +253,22 @@ object MarkdownConverter {
             .joinToString("\n")
     }
 
-    private fun decodeEntities(text: String): String = text
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&apos;", "'")
-        .replace("&#39;", "'")
-        .replace("&nbsp;", " ")
-        .replace("&amp;", "&")
+    private fun decodeEntities(text: String): String {
+        if (!text.contains('&')) return text
+        return text
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&apos;", "'")
+            .replace("&#39;", "'")
+            .replace("&nbsp;", " ")
+            .replace("&amp;", "&")
+    }
 
     private val WHITESPACE = Regex("\\s+")
+    private val BR_TAG = Regex("(?i)<br[^>]*>")
+    private val BLOCK_CLOSE_TAG = Regex("(?i)</(p|div|li|tr|h[1-6])>")
+    private val ANY_TAG = Regex("<[^>]+>")
     private val IMG_TAG = Regex("(?i)<img\\b[^>]*>")
     private val IMG_SRC = Regex("(?i)src\\s*=\\s*[\"']([^\"']+)[\"']")
     private val IMG_ALT = Regex("(?i)alt\\s*=\\s*[\"']([^\"']*)[\"']")

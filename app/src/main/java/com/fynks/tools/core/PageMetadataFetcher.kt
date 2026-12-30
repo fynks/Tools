@@ -54,7 +54,7 @@ class PageMetadataFetcher(
     }
 
     private fun charsetFrom(contentType: String): Charset {
-        val match = Regex("charset=([^;\\s]+)", RegexOption.IGNORE_CASE).find(contentType)
+        val match = CHARSET.find(contentType)
         val name = match?.groupValues?.get(1)?.trim('"', '\'')
         return try {
             if (name.isNullOrBlank()) Charsets.UTF_8 else Charset.forName(name)
@@ -65,5 +65,6 @@ class PageMetadataFetcher(
 
     private companion object {
         const val MAX_BYTES = 512 * 1024
+        private val CHARSET = Regex("charset=([^;\\s]+)", RegexOption.IGNORE_CASE)
     }
 }
