@@ -217,39 +217,62 @@ fun LinksTab(
                         modifier = Modifier.animateItem()
                     )
                 }
+            }
 
-                item {
-                    Spacer(Modifier.height(10.dp))
-                    SectionLabel("LINK TOOLS")
-                }
-                item {
-                    PaperCard {
-                        Column {
-                            ToolActionRow(
-                                icon = AppIconKind.EXPORT,
-                                title = "Export HTML",
-                                subtitle = if (state.exportInProgress) {
-                                    "Saving HTML file"
-                                } else {
-                                    "Save all links as one HTML file"
-                                },
-                                enabled = !state.exportInProgress,
-                                onClick = { exportLauncher.launch(HtmlExporter.fileName()) }
-                            )
-                            HorizontalDivider(
-                                modifier = Modifier.padding(start = 56.dp),
-                                color = palette.outline,
-                                thickness = 1.dp
-                            )
-                            ToolActionRow(
-                                icon = AppIconKind.DELETE,
-                                title = "Delete all links",
-                                subtitle = "Remove every saved link",
-                                enabled = true,
-                                destructive = true,
-                                onClick = { viewModel.setDeleteDialogVisible(true) }
-                            )
-                        }
+            // Link tools are always shown: importing is how an empty
+            // library gets its first links. Export/delete enable only
+            // once something is saved.
+            item {
+                Spacer(Modifier.height(10.dp))
+                SectionLabel("LINK TOOLS")
+            }
+            item {
+                PaperCard {
+                    Column {
+                        ToolActionRow(
+                            icon = AppIconKind.IMPORT,
+                            title = "Import HTML",
+                            subtitle = if (state.importInProgress) {
+                                "Reading HTML file"
+                            } else {
+                                "Save links from an HTML file"
+                            },
+                            enabled = !state.importInProgress,
+                            onClick = {
+                                importLauncher.launch(
+                                    arrayOf("text/html", "application/xhtml+xml", "*/*")
+                                )
+                            }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 56.dp),
+                            color = palette.outline,
+                            thickness = 1.dp
+                        )
+                        ToolActionRow(
+                            icon = AppIconKind.EXPORT,
+                            title = "Export HTML",
+                            subtitle = if (state.exportInProgress) {
+                                "Saving HTML file"
+                            } else {
+                                "Save all links as one HTML file"
+                            },
+                            enabled = state.links.isNotEmpty() && !state.exportInProgress,
+                            onClick = { exportLauncher.launch(HtmlExporter.fileName()) }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 56.dp),
+                            color = palette.outline,
+                            thickness = 1.dp
+                        )
+                        ToolActionRow(
+                            icon = AppIconKind.DELETE,
+                            title = "Delete all links",
+                            subtitle = "Remove every saved link",
+                            enabled = state.links.isNotEmpty(),
+                            destructive = true,
+                            onClick = { viewModel.setDeleteDialogVisible(true) }
+                        )
                     }
                 }
             }
@@ -378,56 +401,45 @@ private fun LinkCard(
             onLongClick = onDelete
         )
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            AppIcon(
-                AppIconKind.LINK,
-                tint = palette.secondary,
-                size = 20.dp,
-                modifier = Modifier.padding(top = 2.dp)
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                text = link.title,
+                style = TextStyle(
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 17.sp,
+                    lineHeight = 22.sp,
+                    color = palette.onBackground
+                ),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
-            Column(Modifier.weight(1f)) {
+            if (link.description.isNotBlank()) {
                 Text(
-                    text = link.title,
-                    style = TextStyle(
-                        fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 17.sp,
-                        lineHeight = 22.sp,
-                        color = palette.onBackground
-                    ),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (link.description.isNotBlank()) {
-                    Text(
-                        text = link.description,
-                        modifier = Modifier.padding(top = 4.dp),
-                        style = TextStyle(
-                            fontFamily = FontFamily.SansSerif,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp,
-                            color = palette.secondary
-                        ),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Text(
-                    text = link.url,
-                    modifier = Modifier.padding(top = 8.dp),
+                    text = link.description,
+                    modifier = Modifier.padding(top = 4.dp),
                     style = TextStyle(
                         fontFamily = FontFamily.SansSerif,
                         fontSize = 13.sp,
                         lineHeight = 18.sp,
                         color = palette.secondary
                     ),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            Text(
+                text = link.url,
+                modifier = Modifier.padding(top = 8.dp),
+                style = TextStyle(
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    color = palette.secondary
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

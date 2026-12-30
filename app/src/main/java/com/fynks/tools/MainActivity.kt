@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.fynks.tools.core.ShareRouter
+import com.fynks.tools.data.HtmlShareIntents
 import com.fynks.tools.data.LinkSaver
 import com.fynks.tools.ui.KeyboardViewModel
 import com.fynks.tools.ui.LinksViewModel
@@ -22,6 +23,7 @@ import com.fynks.tools.ui.ToolsViewModel
  * incoming intent to the right tool:
  *
  * - a shared/opened Markdown file (stream, VIEW) → reader, Read tab
+ * - a shared/opened HTML file → [HtmlImportActivity] asks, then Links
  * - shared document text → reader, Read tab
  * - shared/opened links → saved by [LinkSaver] without showing this activity
  *   (normally via [ShareActivity]; handled here too for explicit intents)
@@ -73,8 +75,12 @@ class MainActivity : ComponentActivity() {
         when (intent.action) {
             Intent.ACTION_SEND -> handleSend(intent)
             Intent.ACTION_SEND_MULTIPLE -> {
-                readerViewModel.onIntent(intent)
-                toolsViewModel.openTabByName("read")
+                if (htmlStream(intent)) {
+                    openHtmlImport(intent)
+                } else {
+                    readerViewModel.onIntent(intent)
+                    toolsViewModel.openTabByName("read")
+                }
             }
             Intent.ACTION_VIEW -> handleView(intent)
             else -> Unit
@@ -94,6 +100,11 @@ class MainActivity : ComponentActivity() {
             // same behaviour if one arrives here through an explicit intent.
             LinkSaver.getInstance(applicationContext).saveInBackground(draft)
             finish()
+            return
+        }
+        if (htmlStream(intent)) {
+            // An HTML file is a link import, never a document.
+            openHtmlImport(intent)
             return
         }
         if (streamUri(intent) != null) {
@@ -120,9 +131,23 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (scheme == "content" || scheme == "file") {
+            if (htmlStream(intent)) {
+                openHtmlImport(intent)
+                return
+            }
             readerViewModel.onIntent(intent)
             toolsViewModel.openTabByName("read")
         }
+    }
+
+    /** True when this intent carries an HTML file as its stream/data Uri. */
+    private fun htmlStream(intent: Intent): Boolean =
+        HtmlShareIntents.streamUris(intent).any { HtmlShareIntents.isHtmlFile(intent, it) }
+
+    private fun openHtmlImport(intent: Intent) {
+        val forward = Intent(intent).setClass(this, HtmlImportActivity::class.java)
+        forward.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        startActivity(forward)
     }
 
     @Suppress("DEPRECATION")

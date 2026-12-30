@@ -169,6 +169,82 @@
         </activity>
 
         <!--
+          Confirmation step for HTML files shared to or opened with Tools.
+          The file is read and its links counted off-thread, then a dialog
+          asks whether to save them into Links: declining finishes this
+          activity and returns to the sending app; accepting stores the new
+          links and fetches their metadata in parallel via LinkSaver.
+          Empty taskAffinity + singleInstance keep MainActivity's task out
+          of the way, and the transparent theme prevents a window flash
+          while the file loads.
+        -->
+        <activity
+            android:name=".HtmlImportActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleInstance"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Tools.Share">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/html" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/xhtml+xml" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/html" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/xhtml+xml" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:scheme="content"
+                    android:mimeType="text/html" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:scheme="file"
+                    android:mimeType="text/html" />
+            </intent-filter>
+
+            <!-- File managers that hand .html files over by path instead of
+                 an HTML MIME type (same reason as the .md filters above). -->
+            <!-- tools:ignore AppLinkUrlError: see MainActivity's filters. -->
+            <intent-filter tools:ignore="AppLinkUrlError">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:scheme="content"
+                    android:pathPattern=".*\\.html" />
+                <data
+                    android:scheme="content"
+                    android:pathPattern=".*\\.htm" />
+                <data
+                    android:scheme="file"
+                    android:pathPattern=".*\\.html" />
+                <data
+                    android:scheme="file"
+                    android:pathPattern=".*\\.htm" />
+            </intent-filter>
+        </activity>
+
+        <!--
           The keyboard chooser window (HyperOS-Keyboard-Picker). Kept as its
           own activity: the system picker attaches to it. The translucent
           theme only avoids an opaque flash behind the chooser. The layout

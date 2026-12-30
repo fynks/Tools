@@ -10,6 +10,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -25,6 +28,30 @@ data class LinkSaveOutcome(
     val result: SaveResult,
     val link: SavedLink? = null
 )
+
+/** Result of an HTML import: the newly saved links plus what was skipped. */
+data class BatchImportOutcome(
+    val savedLinks: List<SavedLink>,
+    val duplicates: Int,
+    val invalid: Int,
+    val failed: Boolean = false
+) {
+    /** Short user-facing summary shared by the Links tab and the share dialog. */
+    fun describe(): String = when {
+        failed -> "Couldn't save links"
+        savedLinks.isNotEmpty() -> {
+            val saved = if (savedLinks.size == 1) "1 link saved" else "${savedLinks.size} links saved"
+            if (duplicates > 0) {
+                val dup = if (duplicates == 1) "1 already saved" else "$duplicates already saved"
+                "$saved · $dup"
+            } else {
+                saved
+            }
+        }
+        duplicates > 0 -> if (duplicates == 1) "1 already saved" else "$duplicates already saved"
+        else -> "No links found in that HTML file"
+    }
+}
 
 /**
  * Process-wide link saving that does not depend on an Activity or ViewModel.
@@ -65,6 +92,46 @@ class LinkSaver private constructor(context: Context) {
         LinkSaveOutcome(result, saved)
     }
 
+    /**
+     * Persists an HTML import's worth of drafts in one store write.
+     * Duplicates and invalid URLs are counted, not saved.
+     */
+    suspend fun saveBatch(drafts: List<LinkDraft>): BatchImportOutcome = writeMutex.withLock {
+        val outcome = withContext(Dispatchers.IO) { store.addAll(drafts) }
+        if (outcome.savedLinks.isNotEmpty()) _changes.tryEmit(Unit)
+        BatchImportOutcome(
+            savedLinks = outcome.savedLinks,
+            duplicates = outcome.duplicates,
+            invalid = outcome.invalid,
+            failed = outcome.failed
+        )
+    }
+
+    /**
+     * Fire-and-forget HTML import for a share: save the batch, report back
+     * on the main thread, then fetch titles/descriptions for the new links
+     * in parallel (see [fetchMetadataBatch]). Continues in the application
+     * scope after the calling activity finishes.
+     */
+    fun importInBackground(
+        drafts: List<LinkDraft>,
+        onResult: ((BatchImportOutcome) -> Unit)? = null
+    ) {
+        scope.launch {
+            val outcome = try {
+                saveBatch(drafts)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                BatchImportOutcome(emptyList(), duplicates = 0, invalid = 0, failed = true)
+            }
+            if (onResult != null) {
+                withContext(Dispatchers.Main) { onResult(outcome) }
+            }
+            if (outcome.savedLinks.isNotEmpty()) fetchMetadataBatch(outcome.savedLinks)
+        }
+    }
+
     /** Fire-and-forget save for a share, followed by a bounded metadata fetch. */
     fun saveInBackground(
         draft: LinkDraft,
@@ -87,8 +154,27 @@ class LinkSaver private constructor(context: Context) {
     }
 
     /** Network work stays outside the write mutex; only two requests run at once. */
-    suspend fun fetchMetadata(link: SavedLink) {
-        metadataSemaphore.withPermit {
+    suspend fun fetchMetadata(link: SavedLink) = fetchMetadataWith(link, metadataSemaphore)
+
+    /**
+     * Fetches metadata for a whole import at once. [parallelism] requests
+     * run concurrently (six by default, against two for a single share), so
+     * a large HTML file fills in its titles/descriptions far sooner than
+     * one-by-one. Each result lands separately through the changes flow.
+     */
+    suspend fun fetchMetadataBatch(
+        links: List<SavedLink>,
+        parallelism: Int = BATCH_METADATA_PARALLELISM
+    ) {
+        if (links.isEmpty()) return
+        val batchSemaphore = Semaphore(parallelism.coerceAtLeast(1))
+        coroutineScope {
+            links.map { link -> async { fetchMetadataWith(link, batchSemaphore) } }.awaitAll()
+        }
+    }
+
+    private suspend fun fetchMetadataWith(link: SavedLink, semaphore: Semaphore) {
+        semaphore.withPermit {
             val metadata = withContext(Dispatchers.IO) {
                 try {
                     metadataFetcher.fetch(link.url)
@@ -108,6 +194,9 @@ class LinkSaver private constructor(context: Context) {
     }
 
     companion object {
+        /** Concurrent metadata requests during an HTML import. */
+        const val BATCH_METADATA_PARALLELISM = 6
+
         @Volatile
         private var instance: LinkSaver? = null
 

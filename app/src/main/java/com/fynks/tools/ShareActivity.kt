@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import com.fynks.tools.core.SaveResult
 import com.fynks.tools.core.ShareRouter
+import com.fynks.tools.data.HtmlShareIntents
 import com.fynks.tools.data.LinkSaver
 
 /**
@@ -38,7 +39,12 @@ class ShareActivity : ComponentActivity() {
             return
         }
 
-        val forward = Intent(incoming).setClass(this, MainActivity::class.java)
+        // An HTML file that arrived as a text/plain (or */*) stream is a
+        // link import, not a document: let HtmlImportActivity ask first.
+        val htmlUri = HtmlShareIntents.streamUris(incoming)
+            .firstOrNull { HtmlShareIntents.isHtmlFile(incoming, it) }
+        val target = if (htmlUri != null) HtmlImportActivity::class.java else MainActivity::class.java
+        val forward = Intent(incoming).setClass(this, target)
         forward.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         startActivity(forward)
         finish()
