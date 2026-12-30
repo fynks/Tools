@@ -132,9 +132,9 @@ class LinkStore(context: Context) {
         return written
     }
 
-    private companion object {
-        const val PREFS_NAME = "tools_links"
-        const val KEY_LINKS = "links"
+    companion object {
+        private const val PREFS_NAME = "tools_links"
+        private const val KEY_LINKS = "links"
 
         @Volatile
         private var shared: LinkStore? = null
