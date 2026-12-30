@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Quick Settings tile icon: the same Tabler "keyboard" glyph as the launcher
-  foreground, but on a 24x24dp canvas that it fills edge to edge.
+  Quick Settings tile icon: the Tabler "keyboard" glyph, matching the
+  Keyboard tab icon, on a 24x24dp canvas that it fills edge to edge.
 
-  The launcher foreground cannot be reused here: it is a 108dp adaptive-icon
-  canvas whose glyph sits inside the safe zone, and QS draws the tile icon
-  as-is, so the padding would render the glyph tiny. SystemUI tints tile
-  icons itself, so the white stroke color below is only a fallback.
+  It cannot be shared with the in-app Canvas icon directly, and QS draws
+  the tile icon as-is. SystemUI tints tile icons itself, so the white
+  stroke color below is only a fallback.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"

@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -23,10 +24,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Hand-drawn line icons, in Md's style: a few strokes drawn just for Tools,
- * so the set costs nothing and keeps one quiet visual language across the
- * reader, links and keyboard screens. (The extended Material icons set is
- * several megabytes; none of it earns its place here.)
+ * Hand-drawn line icons, in Md's style: one quiet visual language across the
+ * reader, links and keyboard screens. Every glyph is built on the same 24dp
+ * grid with matching optical margins, round caps and joins, and a single
+ * stroke weight, so the set reads as one family at 13-24dp.
  */
 enum class AppIconKind {
     SEARCH, CLOSE, BACK, MORE, SHARE, LIST, SLIDERS, DOCUMENT, COPY, CHECK,
@@ -49,151 +50,199 @@ fun AppIcon(
     Canvas(modifier = described.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val stroke = (this.size.minDimension * 0.082f).coerceAtLeast(1.4f)
-        val p: (Float, Float) -> Offset = { x, y -> Offset(x * w, y * h) }
-        val line: (Offset, Offset) -> Unit = { a, b ->
-            drawLine(tint, a, b, strokeWidth = stroke, cap = StrokeCap.Round)
+        val s = this.size.minDimension
+        val stroke = (s * 0.082f).coerceAtLeast(1.35f)
+        val cap = StrokeCap.Round
+        val join = StrokeJoin.Round
+        val outline = Stroke(width = stroke, cap = cap, join = join)
+
+        fun p(x: Float, y: Float) = Offset(x * w, y * h)
+
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float) {
+            drawLine(tint, p(x1, y1), p(x2, y2), strokeWidth = stroke, cap = cap)
         }
-        val pathStroke: (List<Offset>) -> Unit = { points ->
+
+        fun poly(vararg coords: Float) {
             val path = Path().apply {
-                moveTo(points.first().x, points.first().y)
-                points.drop(1).forEach { lineTo(it.x, it.y) }
+                moveTo(coords[0] * w, coords[1] * h)
+                var i = 2
+                while (i < coords.size) {
+                    lineTo(coords[i] * w, coords[i + 1] * h)
+                    i += 2
+                }
             }
-            drawPath(
-                path, tint,
-                style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            )
+            drawPath(path, tint, style = outline)
         }
-        val ring: (Offset, Float) -> Unit = { center, radius ->
-            drawCircle(tint, radius, center, style = Stroke(width = stroke))
+
+        fun strokePath(build: Path.() -> Unit) {
+            val path = Path().apply(build)
+            drawPath(path, tint, style = outline)
         }
-        val dot: (Offset, Float) -> Unit = { center, radius ->
-            drawCircle(tint, radius, center)
+
+        fun ring(cx: Float, cy: Float, r: Float, width: Float = stroke) {
+            drawCircle(tint, r * s, p(cx, cy), style = Stroke(width = width))
+        }
+
+        fun dot(cx: Float, cy: Float, r: Float) {
+            drawCircle(tint, r * s, p(cx, cy))
         }
 
         when (kind) {
             AppIconKind.SEARCH -> {
-                ring(p(0.42f, 0.42f), w * 0.27f)
-                line(p(0.61f, 0.61f), p(0.82f, 0.82f))
+                ring(0.43f, 0.43f, 0.26f)
+                line(0.62f, 0.62f, 0.83f, 0.83f)
             }
             AppIconKind.CLOSE -> {
-                line(p(0.26f, 0.26f), p(0.74f, 0.74f))
-                line(p(0.74f, 0.26f), p(0.26f, 0.74f))
+                line(0.26f, 0.26f, 0.74f, 0.74f)
+                line(0.74f, 0.26f, 0.26f, 0.74f)
             }
-            AppIconKind.BACK -> pathStroke(listOf(p(0.62f, 0.18f), p(0.32f, 0.5f), p(0.62f, 0.82f)))
-            AppIconKind.CHEVRON_UP -> pathStroke(listOf(p(0.24f, 0.64f), p(0.5f, 0.38f), p(0.76f, 0.64f)))
-            AppIconKind.CHEVRON_DOWN -> pathStroke(listOf(p(0.24f, 0.38f), p(0.5f, 0.62f), p(0.76f, 0.38f)))
+            AppIconKind.BACK -> {
+                line(0.78f, 0.5f, 0.26f, 0.5f)
+                poly(0.47f, 0.29f, 0.26f, 0.5f, 0.47f, 0.71f)
+            }
+            AppIconKind.CHEVRON_UP -> poly(0.25f, 0.62f, 0.5f, 0.37f, 0.75f, 0.62f)
+            AppIconKind.CHEVRON_DOWN -> poly(0.25f, 0.38f, 0.5f, 0.63f, 0.75f, 0.38f)
             AppIconKind.MORE -> {
-                dot(p(0.5f, 0.24f), w * 0.075f)
-                dot(p(0.5f, 0.5f), w * 0.075f)
-                dot(p(0.5f, 0.76f), w * 0.075f)
+                dot(0.5f, 0.25f, 0.062f)
+                dot(0.5f, 0.5f, 0.062f)
+                dot(0.5f, 0.75f, 0.062f)
             }
             AppIconKind.ADD -> {
-                line(p(0.5f, 0.22f), p(0.5f, 0.78f))
-                line(p(0.22f, 0.5f), p(0.78f, 0.5f))
+                line(0.5f, 0.22f, 0.5f, 0.78f)
+                line(0.22f, 0.5f, 0.78f, 0.5f)
             }
             AppIconKind.SHARE -> {
-                line(p(0.34f, 0.5f), p(0.68f, 0.3f))
-                line(p(0.34f, 0.5f), p(0.68f, 0.7f))
-                dot(p(0.68f, 0.3f), w * 0.09f)
-                dot(p(0.68f, 0.7f), w * 0.09f)
-                dot(p(0.34f, 0.5f), w * 0.09f)
+                line(0.29f, 0.5f, 0.72f, 0.24f)
+                line(0.29f, 0.5f, 0.72f, 0.76f)
+                dot(0.29f, 0.5f, 0.085f)
+                dot(0.72f, 0.24f, 0.085f)
+                dot(0.72f, 0.76f, 0.085f)
             }
             AppIconKind.LIST -> {
-                listOf(0.28f, 0.5f, 0.72f).forEach { y ->
-                    dot(p(0.22f, y), w * 0.07f)
-                    line(p(0.38f, y), p(0.84f, y))
+                listOf(0.27f, 0.5f, 0.73f).forEach { y ->
+                    dot(0.24f, y, 0.052f)
+                    line(0.41f, y, 0.83f, y)
                 }
             }
             AppIconKind.SLIDERS -> {
-                line(p(0.16f, 0.3f), p(0.84f, 0.3f))
-                line(p(0.16f, 0.5f), p(0.84f, 0.5f))
-                line(p(0.16f, 0.7f), p(0.84f, 0.7f))
-                ring(p(0.64f, 0.3f), w * 0.09f)
-                ring(p(0.36f, 0.5f), w * 0.09f)
-                ring(p(0.56f, 0.7f), w * 0.09f)
+                val rows = listOf(0.3f to 0.6f, 0.5f to 0.42f, 0.7f to 0.5f)
+                val knobRadius = 0.06f
+                val gap = 0.135f
+                rows.forEach { (y, knobX) ->
+                    line(0.2f, y, knobX - gap, y)
+                    line(knobX + gap, y, 0.8f, y)
+                    ring(knobX, y, knobRadius)
+                }
             }
             AppIconKind.DOCUMENT -> {
-                val page = Path().apply {
-                    moveTo(p(0.27f, 0.12f).x, p(0.27f, 0.12f).y)
-                    lineTo(p(0.58f, 0.12f).x, p(0.58f, 0.12f).y)
-                    lineTo(p(0.73f, 0.27f).x, p(0.73f, 0.27f).y)
-                    lineTo(p(0.73f, 0.88f).x, p(0.73f, 0.88f).y)
-                    lineTo(p(0.27f, 0.88f).x, p(0.27f, 0.88f).y)
+                strokePath {
+                    moveTo(0.27f * w, 0.13f * h)
+                    lineTo(0.57f * w, 0.13f * h)
+                    lineTo(0.74f * w, 0.30f * h)
+                    lineTo(0.74f * w, 0.87f * h)
+                    lineTo(0.27f * w, 0.87f * h)
                     close()
                 }
-                drawPath(
-                    page, tint,
-                    style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                )
-                line(p(0.58f, 0.12f), p(0.58f, 0.27f))
-                line(p(0.58f, 0.27f), p(0.73f, 0.27f))
-                line(p(0.38f, 0.44f), p(0.62f, 0.44f))
-                line(p(0.38f, 0.58f), p(0.62f, 0.58f))
-                line(p(0.38f, 0.72f), p(0.54f, 0.72f))
+                poly(0.57f, 0.13f, 0.57f, 0.30f, 0.74f, 0.30f)
+                line(0.38f, 0.45f, 0.63f, 0.45f)
+                line(0.38f, 0.59f, 0.63f, 0.59f)
+                line(0.38f, 0.73f, 0.55f, 0.73f)
             }
             AppIconKind.COPY -> {
-                val corner = CornerRadius(w * 0.08f, w * 0.08f)
+                val corner = CornerRadius(0.08f * s, 0.08f * s)
+                // Front sheet.
                 drawRoundRect(
-                    tint, topLeft = p(0.38f, 0.16f), size = Size(w * 0.46f, h * 0.68f),
-                    cornerRadius = corner, style = Stroke(width = stroke)
+                    tint,
+                    topLeft = p(0.16f, 0.32f),
+                    size = Size(w * 0.50f, h * 0.56f),
+                    cornerRadius = corner,
+                    style = outline
                 )
-                drawRoundRect(
-                    tint, topLeft = p(0.16f, 0.34f), size = Size(w * 0.46f, h * 0.56f),
-                    cornerRadius = corner, style = Stroke(width = stroke)
-                )
-            }
-            AppIconKind.CHECK -> pathStroke(listOf(p(0.2f, 0.54f), p(0.42f, 0.76f), p(0.8f, 0.28f)))
-            AppIconKind.DELETE -> {
-                pathStroke(listOf(p(0.28f, 0.34f), p(0.34f, 0.82f), p(0.66f, 0.82f), p(0.72f, 0.34f)))
-                line(p(0.22f, 0.34f), p(0.78f, 0.34f))
-                line(p(0.4f, 0.22f), p(0.6f, 0.22f))
-                line(p(0.45f, 0.48f), p(0.45f, 0.68f))
-                line(p(0.55f, 0.48f), p(0.55f, 0.68f))
-            }
-            AppIconKind.EXPORT -> {
-                line(p(0.5f, 0.18f), p(0.5f, 0.62f))
-                pathStroke(listOf(p(0.32f, 0.46f), p(0.5f, 0.64f), p(0.68f, 0.46f)))
-                pathStroke(listOf(p(0.22f, 0.68f), p(0.22f, 0.84f), p(0.78f, 0.84f), p(0.78f, 0.68f)))
-            }
-            AppIconKind.OPEN -> {
-                pathStroke(listOf(p(0.3f, 0.72f), p(0.72f, 0.3f)))
-                pathStroke(listOf(p(0.42f, 0.26f), p(0.76f, 0.26f), p(0.76f, 0.6f)))
-                pathStroke(listOf(p(0.24f, 0.42f), p(0.24f, 0.76f), p(0.58f, 0.76f)))
-            }
-            AppIconKind.LINK -> {
-                val corner = CornerRadius(w * 0.12f, w * 0.12f)
-                val linkW = w * 0.38f
-                val linkH = h * 0.24f
-                listOf(p(0.36f, 0.5f), p(0.64f, 0.5f)).forEach { center ->
-                    withTransform({ rotate(-45f, center) }) {
-                        drawRoundRect(
-                            tint,
-                            topLeft = Offset(center.x - linkW / 2f, center.y - linkH / 2f),
-                            size = Size(linkW, linkH),
-                            cornerRadius = corner,
-                            style = Stroke(width = stroke)
-                        )
-                    }
+                // Back sheet, visible only where the front does not cover it.
+                strokePath {
+                    moveTo(0.38f * w, 0.32f * h)
+                    lineTo(0.38f * w, 0.21f * h)
+                    quadraticBezierTo(0.38f * w, 0.13f * h, 0.46f * w, 0.13f * h)
+                    lineTo(0.75f * w, 0.13f * h)
+                    quadraticBezierTo(0.85f * w, 0.13f * h, 0.85f * w, 0.23f * h)
+                    lineTo(0.85f * w, 0.60f * h)
+                    quadraticBezierTo(0.85f * w, 0.70f * h, 0.75f * w, 0.70f * h)
+                    lineTo(0.66f * w, 0.70f * h)
                 }
             }
+            AppIconKind.CHECK -> poly(0.2f, 0.53f, 0.42f, 0.75f, 0.8f, 0.27f)
+            AppIconKind.DELETE -> {
+                strokePath {
+                    moveTo(0.31f * w, 0.32f * h)
+                    lineTo(0.36f * w, 0.82f * h)
+                    quadraticBezierTo(0.365f * w, 0.87f * h, 0.42f * w, 0.87f * h)
+                    lineTo(0.58f * w, 0.87f * h)
+                    quadraticBezierTo(0.635f * w, 0.87f * h, 0.64f * w, 0.82f * h)
+                    lineTo(0.69f * w, 0.32f * h)
+                }
+                line(0.22f, 0.32f, 0.78f, 0.32f)
+                poly(0.4f, 0.32f, 0.4f, 0.22f, 0.6f, 0.22f, 0.6f, 0.32f)
+                line(0.44f, 0.46f, 0.44f, 0.7f)
+                line(0.56f, 0.46f, 0.56f, 0.7f)
+            }
+            AppIconKind.EXPORT -> {
+                line(0.5f, 0.16f, 0.5f, 0.64f)
+                poly(0.31f, 0.45f, 0.5f, 0.64f, 0.69f, 0.45f)
+                poly(0.22f, 0.68f, 0.22f, 0.84f, 0.78f, 0.84f, 0.78f, 0.68f)
+            }
+            AppIconKind.OPEN -> {
+                strokePath {
+                    moveTo(0.72f * w, 0.52f * h)
+                    lineTo(0.72f * w, 0.74f * h)
+                    quadraticBezierTo(0.72f * w, 0.78f * h, 0.68f * w, 0.78f * h)
+                    lineTo(0.26f * w, 0.78f * h)
+                    quadraticBezierTo(0.22f * w, 0.78f * h, 0.22f * w, 0.74f * h)
+                    lineTo(0.22f * w, 0.32f * h)
+                    quadraticBezierTo(0.22f * w, 0.28f * h, 0.26f * w, 0.28f * h)
+                    lineTo(0.46f * w, 0.28f * h)
+                }
+                line(0.46f, 0.54f, 0.8f, 0.2f)
+                poly(0.52f, 0.2f, 0.8f, 0.2f, 0.8f, 0.48f)
+            }
+            AppIconKind.LINK -> {
+                // Two facing link ends with a connecting bar.
+                strokePath {
+                    moveTo(0.44f * w, 0.32f * h)
+                    lineTo(0.31f * w, 0.32f * h)
+                    arcTo(Rect(0.13f * w, 0.32f * h, 0.49f * w, 0.68f * h), -90f, -180f, false)
+                    lineTo(0.44f * w, 0.68f * h)
+                }
+                strokePath {
+                    moveTo(0.56f * w, 0.32f * h)
+                    lineTo(0.69f * w, 0.32f * h)
+                    arcTo(Rect(0.51f * w, 0.32f * h, 0.87f * w, 0.68f * h), -90f, 180f, false)
+                    lineTo(0.56f * w, 0.68f * h)
+                }
+                line(0.39f, 0.5f, 0.61f, 0.5f)
+            }
             AppIconKind.KEYBOARD -> {
-                val corner = CornerRadius(w * 0.12f, w * 0.12f)
+                val corner = CornerRadius(0.0833f * s, 0.0833f * s)
                 drawRoundRect(
-                    tint, topLeft = p(0.08f, 0.24f), size = Size(w * 0.84f, h * 0.52f),
-                    cornerRadius = corner, style = Stroke(width = stroke)
+                    tint,
+                    topLeft = p(0.0833f, 0.25f),
+                    size = Size(w * 0.8334f, h * 0.5f),
+                    cornerRadius = corner,
+                    style = outline
                 )
-                listOf(0.22f, 0.36f, 0.5f, 0.64f, 0.78f).forEach { x -> dot(p(x, 0.39f), w * 0.042f) }
-                listOf(0.22f, 0.36f, 0.64f, 0.78f).forEach { x -> dot(p(x, 0.54f), w * 0.042f) }
-                line(p(0.38f, 0.66f), p(0.62f, 0.66f))
+                listOf(0.25f, 0.4167f, 0.5833f, 0.75f).forEach { x ->
+                    dot(x, 0.4167f, 0.0417f)
+                }
+                dot(0.25f, 0.5833f, 0.0417f)
+                dot(0.75f, 0.5833f, 0.0417f)
+                line(0.4167f, 0.5833f, 0.5833f, 0.5833f)
             }
         }
     }
 }
 
 /**
- * The Tools mark: a dark tile with three sliders, matching the launcher
- * icon so the home screen and the drawer icon feel like one object.
+ * The Tools mark: a tile with three slider tracks and ring knobs, the same
+ * geometry as the adaptive launcher foreground and the splash icon.
  */
 @Composable
 fun ToolsMark(background: Color, foreground: Color, modifier: Modifier = Modifier, size: Dp = 34.dp) {
@@ -206,24 +255,33 @@ fun ToolsMark(background: Color, foreground: Color, modifier: Modifier = Modifie
         Canvas(modifier = Modifier.size(size)) {
             val w = this.size.width
             val h = this.size.height
-            val stroke = w * 0.06f
-            val rows = listOf(
-                Triple(0.41f, 0.24f, 0.76f),
-                Triple(0.5f, 0.24f, 0.76f),
-                Triple(0.59f, 0.24f, 0.76f)
-            )
-            val knobs = listOf(0.56f, 0.41f, 0.5f)
-            rows.forEachIndexed { index, (y, x1, x2) ->
+            val s = this.size.minDimension
+            val trackStroke = s * 0.065f
+            val knobStroke = s * 0.05f
+            val knobRadius = s * 0.065f
+            val gap = s * 0.1425f
+            val rows = listOf(0.3f to 0.6f, 0.5f to 0.42f, 0.7f to 0.5f)
+            rows.forEach { (y, knobX) ->
                 drawLine(
                     foreground,
-                    start = Offset(x1 * w, y * h),
-                    end = Offset(x2 * w, y * h),
-                    strokeWidth = stroke,
+                    start = Offset(0.2f * w, y * h),
+                    end = Offset((knobX) * w - gap, y * h),
+                    strokeWidth = trackStroke,
                     cap = StrokeCap.Round
                 )
-                val knob = Offset(knobs[index] * w, y * h)
-                drawCircle(foreground, w * 0.07f, knob)
-                drawCircle(background, w * 0.03f, knob)
+                drawLine(
+                    foreground,
+                    start = Offset(knobX * w + gap, y * h),
+                    end = Offset(0.8f * w, y * h),
+                    strokeWidth = trackStroke,
+                    cap = StrokeCap.Round
+                )
+                drawCircle(
+                    foreground,
+                    radius = knobRadius,
+                    center = Offset(knobX * w, y * h),
+                    style = Stroke(width = knobStroke)
+                )
             }
         }
     }
