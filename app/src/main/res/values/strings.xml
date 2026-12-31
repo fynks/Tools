@@ -125,7 +125,9 @@
     <string name="keyboard_switched">Keyboard switched</string>
     <string name="keyboard_set_first">Set SwiftKey or Gboard as your current keyboard first</string>
     <string name="import_dialog_body">%1$s New links are added to Links; links you already saved are skipped.</string>
-    <string name="import_count_one">1 link found.</string>
-    <string name="import_count_other">%1$d links found.</string>
+    <plurals name="import_count">
+        <item quantity="one">1 link found.</item>
+        <item quantity="other">%1$d links found.</item>
+    </plurals>
     <string name="picker_failed">Couldn\'t open keyboard picker. Enable at least two keyboards in Settings.</string>
 </resources>

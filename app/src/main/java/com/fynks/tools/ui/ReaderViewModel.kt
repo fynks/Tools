@@ -1,5 +1,6 @@
 package com.fynks.tools.ui
 
+import androidx.core.net.toUri
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
@@ -271,7 +272,7 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
         if (clean.isBlank()) return src
         val normalized = normalizeRelative(clean)
 
-        val original = originalUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
+        val original = originalUri?.let { runCatching { it.toUri() }.getOrNull() }
         if (original?.scheme == "content") {
             val resolved = resolveContentSibling(original, normalized)
             if (resolved != null) return resolved

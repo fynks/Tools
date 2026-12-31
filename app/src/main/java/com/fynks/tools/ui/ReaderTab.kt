@@ -1,5 +1,6 @@
 package com.fynks.tools.ui
 
+import androidx.core.net.toUri
 import androidx.compose.ui.res.stringResource
 import com.fynks.tools.R
 
@@ -36,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
@@ -88,7 +90,7 @@ fun ReaderTab(
     var menuOpen by remember { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    var currentMatch by rememberSaveable { mutableStateOf(-1) }
+    var currentMatch by rememberSaveable { mutableIntStateOf(-1) }
     var pendingScrollBlock by remember { mutableStateOf<Int?>(null) }
 
     val previewState = rememberLazyListState()
@@ -195,7 +197,7 @@ fun ReaderTab(
     }
 
     fun openLink(raw: String) {
-        val uri = runCatching { Uri.parse(raw.trim()) }.getOrNull() ?: return
+        val uri = runCatching { raw.trim().toUri() }.getOrNull() ?: return
         if (uri.scheme == null) {
             showMessage(anchorLinkText)
             return
