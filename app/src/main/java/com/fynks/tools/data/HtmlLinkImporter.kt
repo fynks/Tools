@@ -63,9 +63,15 @@ class HtmlLinkImporter(context: Context) {
             return appContext.contentResolver.openInputStream(uri)
                 ?: throw IOException("Couldn't open that file.")
         } catch (e: SecurityException) {
-            // Some senders hand over a file:// Uri; fall back to the raw path.
+            // Only fall back for explicit file:// URIs outside the app's private data directory.
+            if (!uri.scheme.equals("file", ignoreCase = true)) throw e
             val path = uri.path ?: throw e
-            return FileInputStream(File(path))
+            val target = File(path).canonicalFile
+            val privateRoot = appContext.dataDir.canonicalPath + File.separator
+            if (target.path == appContext.dataDir.canonicalPath || target.path.startsWith(privateRoot)) {
+                throw SecurityException("Refusing to read app-private path")
+            }
+            return FileInputStream(target)
         }
     }
 

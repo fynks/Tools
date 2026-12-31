@@ -39,11 +39,17 @@ class KeyboardFlip(context: Context) {
                 val process = ProcessBuilder(suPath, "-c", command)
                     .redirectErrorStream(true)
                     .start()
+                process.outputStream.close()
+                val drainThread = Thread {
+                    runCatching { process.inputStream.use { it.readBytes() } }
+                }.apply { isDaemon = true; start() }
                 val finished = process.waitFor(3, TimeUnit.SECONDS)
                 if (!finished) {
                     process.destroyForcibly()
+                    drainThread.interrupt()
                     return false
                 }
+                drainThread.join(250)
                 if (process.exitValue() == 0) return true
             } catch (_: Exception) {
                 // Try the next candidate.

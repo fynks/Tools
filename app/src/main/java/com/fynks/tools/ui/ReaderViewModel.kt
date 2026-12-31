@@ -101,7 +101,7 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
         val name = displayName?.takeIf { it.isNotBlank() }
             ?: file.name.ifBlank { "Markdown file" }
         load(name, originalUri) {
-            val text = TextDecoding.decode(readLimited(FileInputStream(file)))
+            val text = TextDecoding.decode(FileInputStream(file).use { readLimited(it) })
             LoadPayload(text, file)
         }
     }
@@ -172,24 +172,27 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
                         resolveImage(src, originalUri, payload.file)
                     }
                 }
+                val sizeBytes = withContext(Dispatchers.IO) { payload.file.length() }
                 val document = LoadedDocument(
                     name = payload.displayName ?: name,
                     path = payload.file.absolutePath,
                     originalUri = originalUri,
                     source = payload.text,
                     blocks = blocks,
-                    sizeBytes = payload.file.length(),
+                    sizeBytes = sizeBytes,
                     wordCount = countWords(payload.text)
                 )
-                val recents = store.addRecent(
-                    RecentEntry(
-                        name = document.name,
-                        path = document.path ?: payload.file.absolutePath,
-                        originalUri = originalUri,
-                        sizeBytes = document.sizeBytes,
-                        lastOpened = System.currentTimeMillis()
+                val recents = withContext(Dispatchers.IO) {
+                    store.addRecent(
+                        RecentEntry(
+                            name = document.name,
+                            path = document.path ?: payload.file.absolutePath,
+                            originalUri = originalUri,
+                            sizeBytes = document.sizeBytes,
+                            lastOpened = System.currentTimeMillis()
+                        )
                     )
-                )
+                }
                 _ui.value = _ui.value.copy(
                     document = document,
                     recents = recents,
@@ -215,9 +218,15 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
                 ?: throw IOException("Couldn't open that file.")
             stream.use { readLimited(it) }
         } catch (e: SecurityException) {
-            // Some senders hand over a file:// Uri; fall back to the raw path.
+            // Only fall back for explicit file:// URIs outside the app's private data directory.
+            if (!uri.scheme.equals("file", ignoreCase = true)) throw e
             val path = uri.path ?: throw e
-            readLimited(FileInputStream(File(path)))
+            val target = File(path).canonicalFile
+            val privateRoot = app.dataDir.canonicalPath + File.separator
+            if (target.path == app.dataDir.canonicalPath || target.path.startsWith(privateRoot)) {
+                throw SecurityException("Refusing to read app-private path")
+            }
+            FileInputStream(target).use { readLimited(it) }
         }
         return TextDecoding.decode(bytes)
     }
@@ -267,18 +276,16 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
             val resolved = resolveContentSibling(original, normalized)
             if (resolved != null) return resolved
         }
-        if (original?.scheme == "file") {
-            val parent = original.path?.let { File(it).parentFile }
-            if (parent != null) {
-                val candidate = if (normalized.startsWith("/")) File(normalized) else File(parent, normalized)
-                if (candidate.isFile) return Uri.fromFile(candidate).toString()
+        if (!normalized.startsWith("/")) {
+            if (original?.scheme == "file") {
+                val parent = original.path?.let { File(it).parentFile }
+                val candidate = parent?.let { safeChildFile(it, normalized) }
+                if (candidate != null && candidate.isFile) return Uri.fromFile(candidate).toString()
             }
-        }
-        if (sourceFile != null) {
-            val parent = sourceFile.parentFile
-            if (parent != null) {
-                val candidate = if (normalized.startsWith("/")) File(normalized) else File(parent, normalized)
-                if (candidate.isFile) return Uri.fromFile(candidate).toString()
+            if (sourceFile != null) {
+                val parent = sourceFile.parentFile
+                val candidate = parent?.let { safeChildFile(it, normalized) }
+                if (candidate != null && candidate.isFile) return Uri.fromFile(candidate).toString()
             }
         }
         return src
@@ -309,6 +316,13 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
             null
         }
     }
+
+    private fun safeChildFile(parent: File, relativePath: String): File? = runCatching {
+        val parentCanonical = parent.canonicalFile
+        val candidate = File(parentCanonical, relativePath).canonicalFile
+        val prefix = parentCanonical.path + File.separator
+        if (candidate.path.startsWith(prefix)) candidate else null
+    }.getOrNull()
 
     private fun normalizeRelative(path: String): String {
         val absolute = path.startsWith("/")

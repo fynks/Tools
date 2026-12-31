@@ -123,7 +123,7 @@ jobs:
             keytool -genkeypair -v -keystore "$KEYSTORE_PATH" -alias toolsci \
               -keyalg RSA -keysize 2048 -validity 3650 \
               -storepass android-ci -keypass android-ci \
-              -dname "CN=Tools CI, O=Tools, C=PK" >/dev/null 2>&1
+              -dname "CN=Tools CI, O=Tools" >/dev/null 2>&1
             {
               echo "TOOLS_KEYSTORE_FILE=$KEYSTORE_PATH"
               echo "TOOLS_KEYSTORE_PASSWORD=android-ci"

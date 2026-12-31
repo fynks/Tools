@@ -37,6 +37,9 @@ class PickerActivity : Activity() {
     private var state: State = State.IDLE
     private var retried: Boolean = false
     private var failureToastShown: Boolean = false
+    private val firstRequestRunnable = Runnable { requestChooserSafely() }
+    private val retryRequestRunnable = Runnable { retryChooserSafely() }
+    private val giveUpRunnable = Runnable { giveUp() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,7 +52,14 @@ class PickerActivity : Activity() {
             return
         }
         imm = manager
-        window.decorView.postDelayed({ requestChooserSafely() }, FIRST_REQUEST_AFTER_MS)
+        window.decorView.postDelayed(firstRequestRunnable, FIRST_REQUEST_AFTER_MS)
+    }
+
+    override fun onDestroy() {
+        window.decorView.removeCallbacks(firstRequestRunnable)
+        window.decorView.removeCallbacks(retryRequestRunnable)
+        window.decorView.removeCallbacks(giveUpRunnable)
+        super.onDestroy()
     }
 
     private fun requestChooserSafely() {
@@ -58,8 +68,8 @@ class PickerActivity : Activity() {
         } catch (_: Exception) {
             // The picker threw before requestChooser could schedule its timers.
             // Allow the same delayed retry rather than reporting the first failure.
-            window.decorView.postDelayed({ retryChooserSafely() }, RETRY_REQUEST_AFTER_MS)
-            window.decorView.postDelayed({ giveUp() }, GIVE_UP_AFTER_MS)
+            window.decorView.postDelayed(retryRequestRunnable, RETRY_REQUEST_AFTER_MS)
+            window.decorView.postDelayed(giveUpRunnable, GIVE_UP_AFTER_MS)
         }
     }
 
@@ -85,8 +95,8 @@ class PickerActivity : Activity() {
         if (isFinishing || isDestroyed) return
         state = State.PENDING
         imm?.showInputMethodPicker()
-        window.decorView.postDelayed({ retryChooserSafely() }, RETRY_REQUEST_AFTER_MS)
-        window.decorView.postDelayed({ giveUp() }, GIVE_UP_AFTER_MS)
+        window.decorView.postDelayed(retryRequestRunnable, RETRY_REQUEST_AFTER_MS)
+        window.decorView.postDelayed(giveUpRunnable, GIVE_UP_AFTER_MS)
     }
 
     private fun retryChooser() {

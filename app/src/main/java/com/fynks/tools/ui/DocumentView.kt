@@ -635,11 +635,9 @@ private fun highlightCode(code: String, palette: ToolsPalette, query: String): A
     if (last < code.length) builder.append(code.substring(last))
 
     if (query.isNotBlank()) {
-        val lowerCode = code.lowercase()
-        val lowerQuery = query.lowercase()
         var start = 0
         while (true) {
-            val found = lowerCode.indexOf(lowerQuery, start)
+            val found = code.indexOf(query, startIndex = start, ignoreCase = true)
             if (found < 0) break
             builder.addStyle(
                 SpanStyle(background = palette.highlight),

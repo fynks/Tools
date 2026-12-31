@@ -58,7 +58,7 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
     private fun readState(): KeyboardUiState {
         val app = getApplication<Application>()
         val imm = app.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-        val enabled = imm?.inputMethodList.orEmpty()
+        val enabled = imm?.enabledInputMethodList.orEmpty()
         val enabledIds = enabled.map { it.id }.toSet()
         val currentId = flipper.currentId()
         val knownLabel = enabled.firstOrNull { it.id == currentId }

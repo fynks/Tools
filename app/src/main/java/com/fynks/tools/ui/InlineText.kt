@@ -39,7 +39,7 @@ fun InlineMarkdownText(
     onOpenLink: (String) -> Unit = {}
 ) {
     val palette = LocalToolsPalette.current
-    val annotated = remember(inlines, query, palette) {
+    val annotated = remember(inlines, query, palette, fontSize) {
         buildAnnotated(
             inlines = inlines,
             query = query,
@@ -86,11 +86,9 @@ private fun buildAnnotated(
             builder.append(text)
             return
         }
-        val lowerText = text.lowercase()
-        val lowerQuery = query.lowercase()
         var start = 0
         while (true) {
-            val found = lowerText.indexOf(lowerQuery, start)
+            val found = text.indexOf(query, startIndex = start, ignoreCase = true)
             if (found < 0) break
             builder.append(text.substring(start, found))
             builder.pushStyle(SpanStyle(background = highlightColor))

@@ -677,6 +677,7 @@ fun TocSheet(
 fun openInBrowser(context: Context, rawUrl: String): Boolean {
     val uri = runCatching { Uri.parse(rawUrl.trim()) }.getOrNull() ?: return false
     val scheme = uri.scheme?.lowercase() ?: return false
+    if (scheme != "http" && scheme != "https" && scheme != "mailto") return false
     return try {
         if (scheme == "http" || scheme == "https") {
             CustomTabsIntent.Builder().build().launchUrl(context, uri)

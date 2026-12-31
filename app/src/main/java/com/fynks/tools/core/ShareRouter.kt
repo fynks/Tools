@@ -74,7 +74,7 @@ object ShareRouter {
             val t = line.trimStart()
             t.startsWith("# ") || t.startsWith("## ") || t.startsWith("> ") ||
                 t.startsWith("- [ ]") || t.startsWith("- [x]", ignoreCase = true) ||
-                (t.startsWith("|") && t.contains('|'))
+                (t.startsWith("|") && t.indexOf('|', 1) != -1)
         }
     }
 }

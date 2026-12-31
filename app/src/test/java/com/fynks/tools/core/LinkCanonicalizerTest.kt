@@ -56,6 +56,14 @@ class LinkCanonicalizerTest {
     }
 
     @Test
+    fun preservesBalancedParenthesesInUrls() {
+        assertEquals(
+            "https://en.wikipedia.org/wiki/Android_(operating_system)",
+            LinkCanonicalizer.extractUrl("See (https://en.wikipedia.org/wiki/Android_(operating_system)).")
+        )
+    }
+
+    @Test
     fun createsReadableFallbackTitle() {
         assertEquals("example.com", LinkCanonicalizer.titleFor("https://www.example.com"))
         assertEquals("my article", LinkCanonicalizer.titleFor("https://example.com/my-article"))

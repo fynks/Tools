@@ -1,5 +1,6 @@
 package com.fynks.tools
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -83,6 +84,16 @@ class HtmlImportActivity : ComponentActivity() {
             started = true
             loadDrafts()
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (saving) return
+        setIntent(intent)
+        ready = false
+        drafts = emptyList()
+        fileLabel = ""
+        loadDrafts()
     }
 
     override fun onDestroy() {

@@ -222,7 +222,7 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
                     withContext(Dispatchers.IO) {
                         val html = HtmlExporter.export(store.all())
                         val output = getApplication<Application>().contentResolver
-                            .openOutputStream(uri, "w")
+                            .openOutputStream(uri, "wt")
                             ?: error("No output stream")
                         output.use { it.write(html.toByteArray(Charsets.UTF_8)) }
                     }
