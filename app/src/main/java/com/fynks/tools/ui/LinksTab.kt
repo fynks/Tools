@@ -1,10 +1,14 @@
 package com.fynks.tools.ui
 
+import androidx.compose.ui.res.stringResource
+import com.fynks.tools.R
+
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -18,7 +22,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -79,6 +85,7 @@ fun LinksTab(
 ) {
     val palette = LocalToolsPalette.current
     val context = LocalContext.current
+    val openFailedText = stringResource(R.string.links_open_failed)
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/html")
@@ -96,7 +103,7 @@ fun LinksTab(
 
     val openLink: (SavedLink) -> Unit = { link ->
         if (!openInBrowser(context, link.url)) {
-            showMessage("No app can open this link")
+            showMessage(openFailedText)
         }
     }
 
@@ -116,7 +123,7 @@ fun LinksTab(
                         kind = if (state.searchVisible) AppIconKind.CLOSE else AppIconKind.SEARCH,
                         tint = palette.onBackground,
                         size = 22.dp,
-                        contentDescription = if (state.searchVisible) "Close search" else "Search links"
+                        contentDescription = if (state.searchVisible) stringResource(R.string.cd_close_search) else stringResource(R.string.cd_search_links)
                     )
                 }
             }
@@ -131,18 +138,19 @@ fun LinksTab(
         }
 
         val visibleLinks = remember(state.links, state.query) { state.visibleLinks }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().imePadding(),
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 30.dp),
+            modifier = Modifier.widthIn(max = ToolsDimens.contentMaxWidth).fillMaxSize().imePadding(),
+            contentPadding = PaddingValues(start = ToolsDimens.screenPadding, end = ToolsDimens.screenPadding, top = ToolsDimens.screenTop, bottom = ToolsDimens.screenBottom),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                ScreenHeadline("Saved links.")
+                ScreenHeadline(stringResource(R.string.links_headline))
             }
             item {
                 ScreenSubhead(
                     text = if (state.links.isEmpty()) {
-                        "Links shared to Tools appear here."
+                        stringResource(R.string.links_empty_subhead)
                     } else {
                         "${savedLinkCountLabel(state.links.size)} · Tap to open, long-press to delete."
                     },
@@ -152,8 +160,8 @@ fun LinksTab(
             item {
                 Button(
                     onClick = { viewModel.setAddDialogVisible(true) },
-                    modifier = Modifier.fillMaxWidth().height(54.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = ToolsDimens.primaryButtonHeight),
+                    shape = ToolsDimens.buttonShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = palette.onBackground,
                         contentColor = palette.background
@@ -162,12 +170,8 @@ fun LinksTab(
                     AppIcon(AppIconKind.ADD, tint = palette.background, size = 20.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "Add a link",
-                        style = TextStyle(
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        )
+                        text = stringResource(R.string.links_add),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }
             }
@@ -175,43 +179,26 @@ fun LinksTab(
             if (state.links.isEmpty()) {
                 item {
                     Text(
-                        text = "No saved links yet.",
+                        text = stringResource(R.string.links_empty),
                         modifier = Modifier.padding(top = 28.dp),
-                        style = TextStyle(
-                            fontFamily = FontFamily.Serif,
-                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                            fontSize = 15.sp,
-                            lineHeight = 22.sp,
-                            color = palette.secondary
-                        )
+                        style = MaterialTheme.typography.headlineMedium.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = palette.secondary)
                     )
                 }
             } else if (visibleLinks.isEmpty()) {
                 item {
                     Column {
                         Text(
-                            text = "No matching links.",
+                            text = stringResource(R.string.links_no_match),
                             modifier = Modifier.padding(top = 28.dp),
-                            style = TextStyle(
-                                fontFamily = FontFamily.Serif,
-                                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                                fontSize = 15.sp,
-                                lineHeight = 22.sp,
-                                color = palette.secondary
-                            )
+                            style = MaterialTheme.typography.headlineMedium.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = palette.secondary)
                         )
                         TextButton(
                             onClick = { viewModel.setQuery("") },
                             modifier = Modifier.padding(top = 2.dp)
                         ) {
                             Text(
-                                text = "Clear search",
-                                style = TextStyle(
-                                    fontFamily = FontFamily.SansSerif,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 14.sp,
-                                    color = palette.onBackground
-                                )
+                                text = stringResource(R.string.links_clear_search),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium, color = palette.onBackground)
                             )
                         }
                     }
@@ -239,11 +226,11 @@ fun LinksTab(
                     Column {
                         ToolActionRow(
                             icon = AppIconKind.IMPORT,
-                            title = "Import HTML",
+                            title = stringResource(R.string.import_html),
                             subtitle = if (state.importInProgress) {
-                                "Reading HTML file"
+                                stringResource(R.string.import_html_reading)
                             } else {
-                                "Save links from an HTML file"
+                                stringResource(R.string.import_html_help)
                             },
                             enabled = !state.importInProgress,
                             onClick = {
@@ -259,11 +246,11 @@ fun LinksTab(
                         )
                         ToolActionRow(
                             icon = AppIconKind.EXPORT,
-                            title = "Export HTML",
+                            title = stringResource(R.string.export_html),
                             subtitle = if (state.exportInProgress) {
-                                "Saving HTML file"
+                                stringResource(R.string.export_html_saving)
                             } else {
-                                "Save all links as one HTML file"
+                                stringResource(R.string.export_html_help)
                             },
                             enabled = state.links.isNotEmpty() && !state.exportInProgress,
                             onClick = { exportLauncher.launch(HtmlExporter.fileName()) }
@@ -275,8 +262,8 @@ fun LinksTab(
                         )
                         ToolActionRow(
                             icon = AppIconKind.DELETE,
-                            title = "Delete all links",
-                            subtitle = "Remove every saved link",
+                            title = stringResource(R.string.delete_all_links),
+                            subtitle = stringResource(R.string.delete_all_links_help),
                             enabled = state.links.isNotEmpty(),
                             destructive = true,
                             onClick = { viewModel.setDeleteDialogVisible(true) }
@@ -285,6 +272,7 @@ fun LinksTab(
                 }
             }
 
+        }
         }
     }
 
@@ -329,7 +317,7 @@ private fun LinkSearchField(
         Box(
             Modifier
                 .weight(1f)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(ToolsDimens.fieldShape)
                 .background(palette.surfaceVariant)
                 .padding(horizontal = 12.dp, vertical = 2.dp)
         ) {
@@ -342,11 +330,7 @@ private fun LinkSearchField(
                         onValueChange = onQueryChange,
                         modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).padding(vertical = 9.dp),
                         singleLine = true,
-                        textStyle = TextStyle(
-                            fontFamily = FontFamily.SansSerif,
-                            fontSize = 15.sp,
-                            color = palette.onBackground
-                        ),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = palette.onBackground),
                         cursorBrush = SolidColor(palette.onBackground),
                         keyboardOptions = KeyboardOptions(
                             imeAction = ImeAction.Search,
@@ -357,12 +341,8 @@ private fun LinkSearchField(
                             Box {
                                 if (query.isEmpty()) {
                                     Text(
-                                        text = "Search links",
-                                        style = TextStyle(
-                                            fontFamily = FontFamily.SansSerif,
-                                            fontSize = 15.sp,
-                                            color = palette.secondary
-                                        )
+                                        text = stringResource(R.string.links_search_hint),
+                                        style = MaterialTheme.typography.bodyMedium.copy(color = palette.secondary)
                                     )
                                 }
                                 inner()
@@ -376,7 +356,7 @@ private fun LinkSearchField(
                             AppIconKind.CLOSE,
                             tint = palette.secondary,
                             size = 17.dp,
-                            contentDescription = "Clear search"
+                            contentDescription = stringResource(R.string.links_clear_search)
                         )
                     }
                 }
@@ -387,7 +367,7 @@ private fun LinkSearchField(
                 AppIconKind.CLOSE,
                 tint = palette.onBackground,
                 size = 21.dp,
-                contentDescription = "Close search"
+                contentDescription = stringResource(R.string.cd_close_search)
             )
         }
     }
@@ -403,8 +383,8 @@ private fun LinkCard(
     val palette = LocalToolsPalette.current
     PaperCard(
         modifier = modifier.combinedClickable(
-            onClickLabel = "Open link",
-            onLongClickLabel = "Delete link",
+            onClickLabel = stringResource(R.string.cd_open_link),
+            onLongClickLabel = stringResource(R.string.cd_delete_link),
             onClick = onOpen,
             onLongClick = onDelete
         )
@@ -412,13 +392,7 @@ private fun LinkCard(
         Column(Modifier.padding(16.dp)) {
             Text(
                 text = link.title,
-                style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 17.sp,
-                    lineHeight = 22.sp,
-                    color = palette.onBackground
-                ),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, color = palette.onBackground),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -426,12 +400,7 @@ private fun LinkCard(
                 Text(
                     text = link.description,
                     modifier = Modifier.padding(top = 4.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        color = palette.secondary
-                    ),
+                    style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -439,12 +408,7 @@ private fun LinkCard(
             Text(
                 text = link.url,
                 modifier = Modifier.padding(top = 8.dp),
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    color = palette.secondary
-                ),
+                style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -479,21 +443,12 @@ private fun ToolActionRow(
         ) {
             Text(
                 text = title,
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
-                    color = tint
-                )
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, color = tint)
             )
             Text(
                 text = subtitle,
                 modifier = Modifier.padding(top = 3.dp),
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 13.sp,
-                    color = palette.secondary
-                )
+                style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary)
             )
         }
     }
@@ -516,12 +471,7 @@ private fun ToolsAlertDialog(
         title = {
             Text(
                 text = title,
-                style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 21.sp,
-                    color = palette.onBackground
-                )
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, color = palette.onBackground)
             )
         },
         text = content,
@@ -532,7 +482,7 @@ private fun ToolsAlertDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = palette.secondary)
+                Text(stringResource(R.string.cancel), color = palette.secondary)
             }
         }
     )
@@ -574,9 +524,9 @@ private fun AddLinkDialog(
     )
 
     ToolsAlertDialog(
-        title = "Add a link",
+        title = stringResource(R.string.links_add),
         onDismiss = onDismiss,
-        confirmLabel = "Save",
+        confirmLabel = stringResource(R.string.save),
         onConfirm = { saveLink() }
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -587,10 +537,10 @@ private fun AddLinkDialog(
                     showError = false
                 },
                 modifier = Modifier.fillMaxWidth().focusRequester(urlFocus),
-                label = { Text("URL") },
-                placeholder = { Text("https://example.com") },
+                label = { Text(stringResource(R.string.url_label)) },
+                placeholder = { Text(stringResource(R.string.url_placeholder)) },
                 singleLine = true,
-                shape = RoundedCornerShape(10.dp),
+                shape = ToolsDimens.fieldShape,
                 isError = showError,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Uri,
@@ -601,13 +551,9 @@ private fun AddLinkDialog(
             )
             if (showError) {
                 Text(
-                    text = "Enter a valid http or https link",
+                    text = stringResource(R.string.invalid_link),
                     modifier = Modifier.padding(top = 8.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 13.sp,
-                        color = palette.error
-                    )
+                    style = MaterialTheme.typography.bodySmall.copy(color = palette.error)
                 )
             }
             TextButton(
@@ -630,13 +576,8 @@ private fun AddLinkDialog(
                 modifier = Modifier.padding(top = 2.dp)
             ) {
                 Text(
-                    text = "Paste",
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp,
-                        color = palette.onBackground
-                    )
+                    text = stringResource(R.string.paste),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium, color = palette.onBackground)
                 )
             }
             OutlinedTextField(
@@ -646,10 +587,10 @@ private fun AddLinkDialog(
                     .fillMaxWidth()
                     .focusRequester(titleFocus)
                     .padding(top = 12.dp),
-                label = { Text("Title") },
-                placeholder = { Text("Optional") },
+                label = { Text(stringResource(R.string.title_label)) },
+                placeholder = { Text(stringResource(R.string.optional)) },
                 singleLine = true,
-                shape = RoundedCornerShape(10.dp),
+                shape = ToolsDimens.fieldShape,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { saveLink() }),
                 colors = fieldColors
@@ -666,38 +607,26 @@ private fun DeleteLinkDialog(
 ) {
     val palette = LocalToolsPalette.current
     ToolsAlertDialog(
-        title = "Delete this link?",
+        title = stringResource(R.string.delete_link_title),
         onDismiss = onDismiss,
-        confirmLabel = "Delete",
+        confirmLabel = stringResource(R.string.delete),
         onConfirm = onConfirm,
         confirmDestructive = true
     ) {
         Column {
             Text(
                 link.title,
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 15.sp,
-                    color = palette.onBackground
-                )
+                style = MaterialTheme.typography.bodyMedium.copy(color = palette.onBackground)
             )
             Text(
                 text = link.url,
                 modifier = Modifier.padding(top = 8.dp),
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 13.sp,
-                    color = palette.secondary
-                )
+                style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary)
             )
             Text(
-                text = "The link will be removed.",
+                text = stringResource(R.string.delete_link_text),
                 modifier = Modifier.padding(top = 10.dp),
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 13.sp,
-                    color = palette.secondary
-                )
+                style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary)
             )
         }
     }
@@ -710,19 +639,15 @@ private fun DeleteAllDialog(
 ) {
     val palette = LocalToolsPalette.current
     ToolsAlertDialog(
-        title = "Delete all links?",
+        title = stringResource(R.string.delete_all_title),
         onDismiss = onDismiss,
-        confirmLabel = "Delete all",
+        confirmLabel = stringResource(R.string.delete_all),
         onConfirm = onConfirm,
         confirmDestructive = true
     ) {
         Text(
-            "Every saved link will be removed.",
-            style = TextStyle(
-                fontFamily = FontFamily.SansSerif,
-                fontSize = 14.sp,
-                color = palette.secondary
-            )
+            stringResource(R.string.delete_all_text),
+            style = MaterialTheme.typography.labelMedium.copy(color = palette.secondary)
         )
     }
 }

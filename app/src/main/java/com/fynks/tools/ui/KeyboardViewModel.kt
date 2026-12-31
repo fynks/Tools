@@ -1,5 +1,7 @@
 package com.fynks.tools.ui
 
+import com.fynks.tools.R
+
 import android.app.Application
 import android.content.Context
 import android.view.inputmethod.InputMethodManager
@@ -86,14 +88,14 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
             when (result) {
                 KeyboardFlip.Result.SWITCHED -> {
                     refresh()
-                    _messages.emit("Keyboard switched")
+                    _messages.emit(getApplication<Application>().getString(R.string.keyboard_switched))
                 }
                 KeyboardFlip.Result.UNAVAILABLE -> {
-                    _messages.emit("Set SwiftKey or Gboard as your current keyboard first")
+                    _messages.emit(getApplication<Application>().getString(R.string.keyboard_set_first))
                     onFallback()
                 }
                 KeyboardFlip.Result.FAILED -> {
-                    _messages.emit("Couldn't flip. Opening chooser.")
+                    _messages.emit(getApplication<Application>().getString(R.string.tile_fallback_toast))
                     onFallback()
                 }
             }

@@ -1,9 +1,13 @@
 package com.fynks.tools.ui
 
+import androidx.compose.ui.res.stringResource
+import com.fynks.tools.R
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -38,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -83,14 +88,9 @@ fun BrandTopBar(
         ) {
             ToolsMark(background = palette.onBackground, foreground = palette.background, size = 32.dp)
             Text(
-                text = "Tools",
+                text = stringResource(R.string.brand_name),
                 modifier = Modifier.padding(start = 10.dp),
-                style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
-                    color = palette.onBackground
-                )
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, color = palette.onBackground)
             )
             Spacer(Modifier.weight(1f))
             trailingActions()
@@ -99,7 +99,7 @@ fun BrandTopBar(
                     AppIconKind.SLIDERS,
                     tint = palette.onBackground,
                     size = 23.dp,
-                    contentDescription = "Settings"
+                    contentDescription = stringResource(R.string.settings)
                 )
             }
         }
@@ -115,13 +115,7 @@ fun ScreenHeadline(text: String) {
     val palette = LocalToolsPalette.current
     Text(
         text = text,
-        style = TextStyle(
-            fontFamily = FontFamily.Serif,
-            fontWeight = FontWeight.Bold,
-            fontSize = 31.sp,
-            lineHeight = 38.sp,
-            color = palette.onBackground
-        )
+        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold, color = palette.onBackground)
     )
 }
 
@@ -131,12 +125,7 @@ fun ScreenSubhead(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier,
-        style = TextStyle(
-            fontFamily = FontFamily.SansSerif,
-            fontSize = 15.sp,
-            lineHeight = 22.sp,
-            color = palette.secondary
-        )
+        style = MaterialTheme.typography.bodyMedium.copy(color = palette.secondary)
     )
 }
 
@@ -149,7 +138,7 @@ fun PaperCard(
     val palette = LocalToolsPalette.current
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = ToolsDimens.cardShape,
         color = palette.surface,
         border = androidx.compose.foundation.BorderStroke(1.dp, palette.outline),
         tonalElevation = 0.dp,
@@ -160,15 +149,16 @@ fun PaperCard(
 }
 
 /** "Today" / "Yesterday" / "12 Mar" (or with year) for list rows. */
+@Composable
 internal fun relativeDayLabel(millis: Long, includeYear: Boolean): String {
     if (millis <= 0L) return ""
     val date = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
     val today = LocalDate.now()
     return when (date) {
-        today -> "Today"
-        today.minusDays(1) -> "Yesterday"
+        today -> stringResource(R.string.date_today)
+        today.minusDays(1) -> stringResource(R.string.date_yesterday)
         else -> date.format(
-            DateTimeFormatter.ofPattern(if (includeYear) "d MMM yyyy" else "d MMM", Locale.getDefault())
+            DateTimeFormatter.ofPattern(if (includeYear) "d MMM yyyy" else "d MMM", LocalConfiguration.current.locales[0])
         )
     }
 }
@@ -210,18 +200,13 @@ fun ReaderTopBar(
                         AppIconKind.BACK,
                         tint = palette.onBackground,
                         size = 24.dp,
-                        contentDescription = "Back to library"
+                        contentDescription = stringResource(R.string.cd_back_to_library)
                     )
                 }
                 Text(
                     text = title,
                     modifier = Modifier.weight(1f).padding(start = 2.dp, end = 8.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp,
-                        color = palette.onBackground
-                    ),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium, color = palette.onBackground),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -231,7 +216,7 @@ fun ReaderTopBar(
                             AppIconKind.LIST,
                             tint = palette.onBackground,
                             size = 23.dp,
-                            contentDescription = "Contents"
+                            contentDescription = stringResource(R.string.contents)
                         )
                     }
                 }
@@ -240,7 +225,7 @@ fun ReaderTopBar(
                         AppIconKind.SEARCH,
                         tint = palette.onBackground,
                         size = 23.dp,
-                        contentDescription = "Search in file"
+                        contentDescription = stringResource(R.string.cd_search_in_file)
                     )
                 }
                 IconButton(onClick = onShare) {
@@ -248,7 +233,7 @@ fun ReaderTopBar(
                         AppIconKind.SHARE,
                         tint = palette.onBackground,
                         size = 22.dp,
-                        contentDescription = "Share file"
+                        contentDescription = stringResource(R.string.cd_share_file)
                     )
                 }
                 Box {
@@ -257,7 +242,7 @@ fun ReaderTopBar(
                             AppIconKind.MORE,
                             tint = palette.onBackground,
                             size = 23.dp,
-                            contentDescription = "More actions"
+                            contentDescription = stringResource(R.string.cd_more_actions)
                         )
                     }
                     DropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu) {
@@ -292,7 +277,7 @@ fun SearchBar(
         Box(
             Modifier
                 .weight(1f)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(ToolsDimens.fieldShape)
                 .background(palette.surfaceVariant)
                 .padding(horizontal = 12.dp, vertical = 2.dp)
         ) {
@@ -301,11 +286,7 @@ fun SearchBar(
                 onValueChange = onQueryChange,
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).padding(vertical = 7.dp),
                 singleLine = true,
-                textStyle = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 15.sp,
-                    color = palette.onBackground
-                ),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = palette.onBackground),
                 cursorBrush = SolidColor(palette.onBackground),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onNext() }),
@@ -313,12 +294,8 @@ fun SearchBar(
                     Box {
                         if (query.isEmpty()) {
                             Text(
-                                text = "Search file",
-                                style = TextStyle(
-                                    fontFamily = FontFamily.SansSerif,
-                                    fontSize = 15.sp,
-                                    color = palette.secondary
-                                )
+                                text = stringResource(R.string.search_file),
+                                style = MaterialTheme.typography.bodyMedium.copy(color = palette.secondary)
                             )
                         }
                         inner()
@@ -334,11 +311,7 @@ fun SearchBar(
                     else -> "${currentMatch + 1}/$matchCount"
                 },
                 modifier = Modifier.padding(start = 10.dp),
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 12.sp,
-                    color = palette.secondary
-                )
+                style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
             )
         }
         IconButton(onClick = onPrevious, enabled = matchCount > 0) {
@@ -346,7 +319,7 @@ fun SearchBar(
                 AppIconKind.CHEVRON_UP,
                 tint = if (matchCount > 0) palette.onBackground else palette.secondary.copy(alpha = 0.35f),
                 size = 22.dp,
-                contentDescription = "Previous match"
+                contentDescription = stringResource(R.string.cd_previous_match)
             )
         }
         IconButton(onClick = onNext, enabled = matchCount > 0) {
@@ -354,7 +327,7 @@ fun SearchBar(
                 AppIconKind.CHEVRON_DOWN,
                 tint = if (matchCount > 0) palette.onBackground else palette.secondary.copy(alpha = 0.35f),
                 size = 22.dp,
-                contentDescription = "Next match"
+                contentDescription = stringResource(R.string.cd_next_match)
             )
         }
         IconButton(onClick = onClose) {
@@ -362,7 +335,7 @@ fun SearchBar(
                 AppIconKind.CLOSE,
                 tint = palette.onBackground,
                 size = 21.dp,
-                contentDescription = "Close search"
+                contentDescription = stringResource(R.string.cd_close_search)
             )
         }
     }
@@ -380,7 +353,7 @@ fun SegmentedControl(
     val palette = LocalToolsPalette.current
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(50))
+            .clip(ToolsDimens.pillShape)
             .background(palette.surfaceVariant)
             .padding(3.dp)
     ) {
@@ -389,20 +362,16 @@ fun SegmentedControl(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(50))
+                    .clip(ToolsDimens.pillShape)
                     .background(if (selected) palette.onBackground else Color.Transparent)
                     .selectable(selected = selected, role = Role.Tab) { onSelect(index) }
+                    .heightIn(min = ToolsDimens.minTouchTarget - 6.dp)
                     .padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = label,
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        fontSize = 13.sp,
-                        color = if (selected) palette.background else palette.secondary
-                    )
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, color = if (selected) palette.background else palette.secondary)
                 )
             }
         }
@@ -414,12 +383,10 @@ fun SectionLabel(text: String) {
     val palette = LocalToolsPalette.current
     Text(
         text = text,
-        style = TextStyle(
-            fontFamily = FontFamily.SansSerif,
+        style = MaterialTheme.typography.labelSmall.copy(
             fontWeight = FontWeight.SemiBold,
-            fontSize = 10.5.sp,
             letterSpacing = 1.5.sp,
-            color = palette.secondary
+            color = palette.secondary,
         )
     )
 }
@@ -450,22 +417,13 @@ fun SettingsSheet(
                 .padding(bottom = 26.dp)
         ) {
             Text(
-                text = "Settings",
-                style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                    color = palette.onBackground
-                )
+                text = stringResource(R.string.settings),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, color = palette.onBackground)
             )
             Text(
-                text = "Theme and text size",
+                text = stringResource(R.string.settings_subtitle),
                 modifier = Modifier.padding(top = 3.dp),
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 13.sp,
-                    color = palette.secondary
-                )
+                style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary)
             )
 
             Spacer(Modifier.height(22.dp))
@@ -474,19 +432,15 @@ fun SettingsSheet(
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = when (settings.themeMode) {
-                        ThemeMode.SYSTEM -> "System"
-                        ThemeMode.LIGHT -> "Light"
-                        ThemeMode.DARK -> "Dark"
+                        ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
+                        ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                        ThemeMode.DARK -> stringResource(R.string.theme_dark)
                     },
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 12.sp,
-                        color = palette.secondary
-                    )
+                    style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
                 )
             }
             SegmentedControl(
-                labels = listOf("System", "Light", "Dark"),
+                labels = listOf(stringResource(R.string.theme_system), stringResource(R.string.theme_light), stringResource(R.string.theme_dark)),
                 selectedIndex = settings.themeMode.ordinal,
                 onSelect = { onThemeMode(ThemeMode.entries[it]) },
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
@@ -498,11 +452,7 @@ fun SettingsSheet(
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = "${settings.fontSize} sp",
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 12.sp,
-                        color = palette.secondary
-                    )
+                    style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
                 )
             }
             Row(
@@ -512,11 +462,7 @@ fun SettingsSheet(
                 Text(
                     text = "A",
                     modifier = Modifier.width(28.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.Serif,
-                        fontSize = 13.sp,
-                        color = palette.secondary
-                    )
+                    style = MaterialTheme.typography.displayMedium.copy(color = palette.secondary)
                 )
                 Slider(
                     value = settings.fontSize.toFloat(),
@@ -528,12 +474,7 @@ fun SettingsSheet(
                 Text(
                     text = "A",
                     modifier = Modifier.width(32.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 21.sp,
-                        color = palette.onBackground
-                    ),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, color = palette.onBackground),
                     textAlign = androidx.compose.ui.text.style.TextAlign.End
                 )
             }
@@ -542,22 +483,13 @@ fun SettingsSheet(
             HorizontalDivider(color = palette.outline, thickness = 1.dp)
             Row(Modifier.fillMaxWidth().padding(top = 14.dp)) {
                 Text(
-                    text = "Tools",
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp,
-                        color = palette.onBackground
-                    )
+                    text = stringResource(R.string.brand_name),
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium, color = palette.onBackground)
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = BuildConfig.VERSION_NAME,
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 12.sp,
-                        color = palette.secondary
-                    )
+                    style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
                 )
             }
         }
@@ -589,13 +521,8 @@ fun TocSheet(
                 .padding(bottom = 22.dp)
         ) {
             Text(
-                text = "Contents",
-                style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
-                    color = palette.onBackground
-                )
+                text = stringResource(R.string.contents),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, color = palette.onBackground)
             )
             Text(
                 text = when (headings.size) {
@@ -603,22 +530,13 @@ fun TocSheet(
                     else -> "${headings.size} headings"
                 },
                 modifier = Modifier.padding(top = 3.dp),
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 12.sp,
-                    color = palette.secondary
-                )
+                style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
             )
             Spacer(Modifier.height(12.dp))
             if (headings.isEmpty()) {
                 Text(
-                    text = "No headings.",
-                    style = TextStyle(
-                        fontFamily = FontFamily.Serif,
-                        fontStyle = FontStyle.Italic,
-                        fontSize = 15.sp,
-                        color = palette.secondary
-                    )
+                    text = stringResource(R.string.no_headings),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontStyle = FontStyle.Italic, color = palette.secondary)
                 )
             } else {
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
@@ -639,20 +557,9 @@ fun TocSheet(
                                     text = heading.title,
                                     modifier = Modifier.weight(1f),
                                     style = if (heading.level <= 2) {
-                                        TextStyle(
-                                            fontFamily = FontFamily.Serif,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 17.sp,
-                                            lineHeight = 22.sp,
-                                            color = palette.onBackground
-                                        )
+                                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, color = palette.onBackground)
                                     } else {
-                                        TextStyle(
-                                            fontFamily = FontFamily.SansSerif,
-                                            fontSize = 15.sp,
-                                            lineHeight = 20.sp,
-                                            color = palette.onBackground
-                                        )
+                                        MaterialTheme.typography.bodyMedium.copy(color = palette.onBackground)
                                     },
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis

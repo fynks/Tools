@@ -1,5 +1,7 @@
 package com.fynks.tools.ui
 
+import com.fynks.tools.R
+
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.Immutable
@@ -100,10 +102,10 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
             }
             val message = LinksMessage(
                 when (outcome.result) {
-                    SaveResult.SAVED -> "Link saved"
-                    SaveResult.DUPLICATE -> "Already saved"
-                    SaveResult.INVALID -> "Enter a valid http or https link"
-                    SaveResult.ERROR -> "Could not save link"
+                    SaveResult.SAVED -> getApplication<Application>().getString(R.string.share_link_saved)
+                    SaveResult.DUPLICATE -> getApplication<Application>().getString(R.string.share_link_duplicate)
+                    SaveResult.INVALID -> getApplication<Application>().getString(R.string.invalid_link)
+                    SaveResult.ERROR -> getApplication<Application>().getString(R.string.share_link_error)
                 }
             )
             _messages.emit(message)
@@ -138,12 +140,12 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 if (removed && linkToRestore != null) {
                     LinksMessage(
-                        text = "Link removed",
-                        actionLabel = "Undo",
+                        text = getApplication<Application>().getString(R.string.link_removed),
+                        actionLabel = getApplication<Application>().getString(R.string.undo),
                         action = { undoRemove(linkToRestore) }
                     )
                 } else {
-                    LinksMessage(if (removed) "Link removed" else "Could not remove link")
+                    LinksMessage(getApplication<Application>().getString(if (removed) R.string.link_removed else R.string.link_remove_failed))
                 }
             }
             _messages.emit(message)
@@ -156,7 +158,7 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
                 val restored = withContext(Dispatchers.IO) { store.restore(link) }
                 val links = withContext(Dispatchers.IO) { store.all() }
                 _uiState.update { it.copy(links = links) }
-                LinksMessage(if (restored) "Link restored" else "Could not restore link")
+                LinksMessage(getApplication<Application>().getString(if (restored) R.string.link_restored else R.string.link_restore_failed))
             }
             _messages.emit(message)
         }
@@ -176,7 +178,7 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
                         searchVisible = false
                     )
                 }
-                LinksMessage(if (cleared) "All links deleted" else "Could not delete links")
+                LinksMessage(getApplication<Application>().getString(if (cleared) R.string.links_deleted else R.string.links_delete_failed))
             }
             _messages.emit(message)
         }
@@ -195,7 +197,7 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
             val message: String = try {
                 val drafts = withContext(Dispatchers.IO) { htmlImporter.readDrafts(uri) }
                 if (drafts.isEmpty()) {
-                    "No links found in that HTML file"
+                    getApplication<Application>().getString(R.string.share_html_no_links)
                 } else {
                     val outcome = linkSaver.saveBatch(drafts)
                     savedLinks = outcome.savedLinks
@@ -205,7 +207,7 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                "Couldn't read that HTML file"
+                getApplication<Application>().getString(R.string.share_html_unreadable)
             }
             _uiState.update { it.copy(importInProgress = false) }
             _messages.emit(LinksMessage(message))
@@ -228,7 +230,7 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     "HTML exported"
                 } catch (_: Exception) {
-                    "Could not export links"
+                    getApplication<Application>().getString(R.string.links_export_failed)
                 } finally {
                     _uiState.update { it.copy(exportInProgress = false) }
                 }

@@ -1,5 +1,9 @@
 package com.fynks.tools.ui
 
+import androidx.compose.ui.res.stringResource
+import com.fynks.tools.R
+
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,7 +12,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -49,24 +56,25 @@ fun HomeScreen(
     val palette = LocalToolsPalette.current
     var confirmClear by remember { mutableStateOf(false) }
 
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 30.dp, bottom = 30.dp)
+        modifier = Modifier.widthIn(max = ToolsDimens.contentMaxWidth).fillMaxSize(),
+        contentPadding = PaddingValues(start = ToolsDimens.screenPadding, end = ToolsDimens.screenPadding, top = ToolsDimens.screenTop, bottom = ToolsDimens.screenBottom)
     ) {
         item {
-            ScreenHeadline("Read Markdown files.")
+            ScreenHeadline(stringResource(R.string.read_headline))
         }
         item {
             ScreenSubhead(
-                text = "Open a .md file, or share one here from any app.",
+                text = stringResource(R.string.read_subhead),
                 modifier = Modifier.padding(top = 12.dp, bottom = 24.dp)
             )
         }
         item {
             Button(
                 onClick = onOpenFile,
-                modifier = Modifier.fillMaxWidth().height(54.dp),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = ToolsDimens.primaryButtonHeight),
+                shape = ToolsDimens.buttonShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = palette.onBackground,
                     contentColor = palette.background
@@ -75,12 +83,8 @@ fun HomeScreen(
                 AppIcon(AppIconKind.DOCUMENT, tint = palette.background, size = 20.dp)
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = "Open file",
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    )
+                    text = stringResource(R.string.open_file),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
         }
@@ -88,24 +92,14 @@ fun HomeScreen(
             Row(Modifier.padding(top = 6.dp)) {
                 TextButton(onClick = onOpenWelcome) {
                     Text(
-                        text = "Welcome guide",
-                        style = TextStyle(
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp,
-                            color = palette.onBackground
-                        )
+                        text = stringResource(R.string.welcome_guide),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium, color = palette.onBackground)
                     )
                 }
                 TextButton(onClick = onPasteText) {
                     Text(
-                        text = "Paste text",
-                        style = TextStyle(
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp,
-                            color = palette.onBackground
-                        )
+                        text = stringResource(R.string.paste_text),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium, color = palette.onBackground)
                     )
                 }
             }
@@ -121,12 +115,8 @@ fun HomeScreen(
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = { confirmClear = true }) {
                         Text(
-                            text = "Clear",
-                            style = TextStyle(
-                                fontFamily = FontFamily.SansSerif,
-                                fontSize = 12.sp,
-                                color = palette.secondary
-                            )
+                            text = stringResource(R.string.clear),
+                            style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
                         )
                     }
                 }
@@ -144,19 +134,14 @@ fun HomeScreen(
         } else {
             item {
                 Text(
-                    text = "No recent files yet.",
+                    text = stringResource(R.string.no_recent_files),
                     modifier = Modifier.padding(top = 30.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.Serif,
-                        fontStyle = FontStyle.Italic,
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
-                        color = palette.secondary
-                    )
+                    style = MaterialTheme.typography.headlineMedium.copy(fontStyle = FontStyle.Italic, color = palette.secondary)
                 )
             }
         }
 
+    }
     }
     if (confirmClear) {
         AlertDialog(
@@ -164,23 +149,14 @@ fun HomeScreen(
             containerColor = palette.background,
             title = {
                 Text(
-                    text = "Clear recents?",
-                    style = TextStyle(
-                        fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 21.sp,
-                        color = palette.onBackground
-                    )
+                    text = stringResource(R.string.clear_recents_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, color = palette.onBackground)
                 )
             },
             text = {
                 Text(
-                    text = "Imported copies will be deleted.",
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 14.sp,
-                        color = palette.secondary
-                    )
+                    text = stringResource(R.string.clear_recents_text),
+                    style = MaterialTheme.typography.labelMedium.copy(color = palette.secondary)
                 )
             },
             confirmButton = {
@@ -190,12 +166,12 @@ fun HomeScreen(
                         onClearRecents()
                     }
                 ) {
-                    Text("Clear", color = palette.error)
+                    Text(stringResource(R.string.clear), color = palette.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmClear = false }) {
-                    Text("Cancel", color = palette.secondary)
+                    Text(stringResource(R.string.cancel), color = palette.secondary)
                 }
             }
         )
@@ -217,24 +193,14 @@ private fun RecentRow(
         Column(Modifier.weight(1f)) {
             Text(
                 text = entry.name,
-                style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 17.sp,
-                    lineHeight = 22.sp,
-                    color = palette.onBackground
-                ),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, color = palette.onBackground),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = "${formatBytes(entry.sizeBytes)} · ${formatOpenedDate(entry.lastOpened)}",
                 modifier = Modifier.padding(top = 3.dp),
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 12.sp,
-                    color = palette.secondary
-                )
+                style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
             )
         }
         IconButton(onClick = onRemove) {
@@ -242,12 +208,13 @@ private fun RecentRow(
                 AppIconKind.CLOSE,
                 tint = palette.secondary,
                 size = 16.dp,
-                contentDescription = "Remove from recent"
+                contentDescription = stringResource(R.string.cd_remove_recent)
             )
         }
     }
 }
 
 
+@Composable
 private fun formatOpenedDate(millis: Long): String =
-    if (millis <= 0L) "Recently" else relativeDayLabel(millis, includeYear = false)
+    if (millis <= 0L) stringResource(R.string.date_recently) else relativeDayLabel(millis, includeYear = false)

@@ -1,5 +1,8 @@
 package com.fynks.tools.ui
 
+import androidx.compose.ui.res.stringResource
+
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -115,8 +118,8 @@ fun ToolsApp(
             bottomBar = {
                 AnimatedVisibility(
                     visible = !reading,
-                    enter = slideInVertically(initialOffsetY = { it }) + fadeIn(tween(150)),
-                    exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(tween(150))
+                    enter = slideInVertically(initialOffsetY = { it }) + fadeIn(ToolsMotion.fast()),
+                    exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(ToolsMotion.fast())
                 ) {
                     ToolsBottomBar(selected = tab, onSelect = toolsViewModel::openTab)
                 }
@@ -130,7 +133,7 @@ fun ToolsApp(
             ) {
                 Crossfade(
                     targetState = tab,
-                    animationSpec = tween(150),
+                    animationSpec = ToolsMotion.fast(),
                     label = "tab"
                 ) { currentTab ->
                     saveableStateHolder.SaveableStateProvider(currentTab.name) {
@@ -194,12 +197,11 @@ private fun ToolsBottomBar(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(ToolsDimens.cardShape)
                             .background(if (isSelected) palette.surfaceVariant else androidx.compose.ui.graphics.Color.Transparent)
                             .selectable(selected = isSelected, role = Role.Tab) { onSelect(tab) }
                             .semantics {
                                 this.selected = isSelected
-                                contentDescription = tab.label
                             }
                             .padding(vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -207,13 +209,8 @@ private fun ToolsBottomBar(
                         AppIcon(tab.icon, tint = tint, size = 22.dp)
                         Spacer(Modifier.height(3.dp))
                         Text(
-                            text = tab.label,
-                            style = TextStyle(
-                                fontFamily = FontFamily.SansSerif,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                fontSize = 11.5.sp,
-                                color = tint
-                            )
+                            text = stringResource(tab.labelRes),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium, color = tint)
                         )
                     }
                 }

@@ -1,5 +1,8 @@
 package com.fynks.tools.ui
 
+import androidx.compose.ui.res.stringResource
+import com.fynks.tools.R
+
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -7,6 +10,7 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,6 +73,12 @@ fun ReaderTab(
 ) {
     val palette = LocalToolsPalette.current
     val context = LocalContext.current
+    val shareChooserText = stringResource(R.string.share_file_chooser)
+    val shareFailedText = stringResource(R.string.reader_share_failed)
+    val anchorLinkText = stringResource(R.string.reader_anchor_link)
+    val openLinkFailedText = stringResource(R.string.reader_open_link_failed)
+    val clipboardEmptyText = stringResource(R.string.clipboard_empty)
+    val markdownCopiedText = stringResource(R.string.markdown_copied)
     val scope = rememberCoroutineScope()
 
     val document = ui.document
@@ -177,9 +187,9 @@ fun ReaderTab(
                     putExtra(Intent.EXTRA_SUBJECT, current.name)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                context.startActivity(Intent.createChooser(sendIntent, "Share file"))
+                context.startActivity(Intent.createChooser(sendIntent, shareChooserText))
             } catch (_: Exception) {
-                showMessage("Couldn't share that file.")
+                showMessage(shareFailedText)
             }
         }
     }
@@ -187,11 +197,11 @@ fun ReaderTab(
     fun openLink(raw: String) {
         val uri = runCatching { Uri.parse(raw.trim()) }.getOrNull() ?: return
         if (uri.scheme == null) {
-            showMessage("That link points inside this document.")
+            showMessage(anchorLinkText)
             return
         }
         if (!openInBrowser(context, raw)) {
-            showMessage("No app can open that link.")
+            showMessage(openLinkFailedText)
         }
     }
 
@@ -203,7 +213,7 @@ fun ReaderTab(
             ?.coerceToText(context)
             ?.toString()
         if (text.isNullOrBlank()) {
-            showMessage("Clipboard is empty.")
+            showMessage(clipboardEmptyText)
         } else {
             viewModel.openSharedText(text)
         }
@@ -245,7 +255,7 @@ fun ReaderTab(
                 onDismissMenu = { menuOpen = false },
                 menuContent = {
                     DropdownMenuItem(
-                        text = { Text("Open a file…") },
+                        text = { Text(stringResource(R.string.menu_open_file)) },
                         onClick = {
                             menuOpen = false
                             filePicker.launch(arrayOf("*/*"))
@@ -253,7 +263,7 @@ fun ReaderTab(
                     )
                     if (document.name != "Welcome to Tools.md") {
                         DropdownMenuItem(
-                            text = { Text("Welcome guide") },
+                            text = { Text(stringResource(R.string.welcome_guide)) },
                             onClick = {
                                 menuOpen = false
                                 viewModel.openWelcome()
@@ -261,7 +271,7 @@ fun ReaderTab(
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Settings") },
+                        text = { Text(stringResource(R.string.settings)) },
                         onClick = {
                             menuOpen = false
                             onSettings()
@@ -269,15 +279,15 @@ fun ReaderTab(
                     )
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("Copy Markdown") },
+                        text = { Text(stringResource(R.string.menu_copy_markdown)) },
                         onClick = {
                             menuOpen = false
                             copyPlainText(context, document.source, "Markdown")
-                            showMessage("Markdown copied.")
+                            showMessage(markdownCopiedText)
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Share") },
+                        text = { Text(stringResource(R.string.menu_share)) },
                         onClick = {
                             menuOpen = false
                             shareDocument()
@@ -301,7 +311,7 @@ fun ReaderTab(
                             )
                         } else {
                             SegmentedControl(
-                                labels = listOf("Read", "Source"),
+                                labels = listOf(stringResource(R.string.mode_read), stringResource(R.string.mode_source)),
                                 selectedIndex = if (ui.sourceMode) 1 else 0,
                                 onSelect = { viewModel.setSourceMode(it == 1) },
                                 modifier = Modifier
@@ -426,12 +436,10 @@ private fun DocumentScreen(
                     Text(
                         text = document.name.uppercase(),
                         modifier = Modifier.padding(top = 16.dp),
-                        style = TextStyle(
-                            fontFamily = FontFamily.SansSerif,
+                        style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.5.sp,
                             letterSpacing = 1.4.sp,
-                            color = palette.secondary
+                            color = palette.secondary,
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -440,11 +448,7 @@ private fun DocumentScreen(
                     Text(
                         text = "${formatBytes(document.sizeBytes)} · ${document.wordCount} $wordLabel · ${document.readingMinutes} min read",
                         modifier = Modifier.padding(top = 5.dp, bottom = 14.dp),
-                        style = TextStyle(
-                            fontFamily = FontFamily.SansSerif,
-                            fontSize = 12.sp,
-                            color = palette.secondary
-                        )
+                        style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
                     )
                 }
             }
@@ -457,13 +461,8 @@ private fun DocumentScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Empty file.",
-                        style = TextStyle(
-                            fontFamily = FontFamily.Serif,
-                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                            fontSize = 16.sp,
-                            color = palette.secondary
-                        )
+                        text = stringResource(R.string.empty_file),
+                        style = MaterialTheme.typography.headlineMedium.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = palette.secondary)
                     )
                 }
             }

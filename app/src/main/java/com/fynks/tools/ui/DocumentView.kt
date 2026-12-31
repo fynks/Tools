@@ -1,8 +1,12 @@
 package com.fynks.tools.ui
 
+import androidx.compose.ui.res.stringResource
+import com.fynks.tools.R
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -430,7 +434,7 @@ private fun TableView(
         if (block.headers.isNotEmpty()) listOf(block.headers) + block.rows else block.rows
     if (allRows.isEmpty()) return
     val headerCount = if (block.headers.isNotEmpty()) 1 else 0
-    val shape = RoundedCornerShape(12.dp)
+    val shape = ToolsDimens.cardShape
 
     Column(
         modifier = modifier
@@ -482,10 +486,10 @@ private fun ImageBlockView(
     Column(modifier = modifier.fillMaxWidth()) {
         AsyncImage(
             model = src,
-            contentDescription = alt.ifBlank { "Image" },
+            contentDescription = alt.ifBlank { stringResource(R.string.cd_image) },
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(ToolsDimens.cardShape)
                 .background(palette.surfaceVariant),
             contentScale = ContentScale.FillWidth,
             placeholder = ColorPainter(palette.surfaceVariant),
@@ -495,12 +499,7 @@ private fun ImageBlockView(
             Text(
                 text = alt,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontStyle = FontStyle.Italic,
-                    fontSize = 13.sp,
-                    color = palette.secondary
-                ),
+                style = MaterialTheme.typography.displayMedium.copy(fontStyle = FontStyle.Italic, color = palette.secondary),
                 textAlign = TextAlign.Center
             )
         }
@@ -523,7 +522,7 @@ private fun CodeBlockView(
     var copied by remember(text, language) { mutableStateOf(false) }
     val scale = fontSizeSp / 18f
     val highlighted = remember(text, query, palette) { highlightCode(text, palette, query) }
-    val shape = RoundedCornerShape(12.dp)
+    val shape = ToolsDimens.cardShape
 
     Column(
         modifier = modifier
@@ -539,23 +538,17 @@ private fun CodeBlockView(
             Text(
                 text = language.ifBlank { "code" }.uppercase(),
                 modifier = Modifier.weight(1f),
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
+                style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 10.sp,
                     letterSpacing = 1.3.sp,
-                    color = palette.secondary
+                    color = palette.secondary,
                 )
             )
             if (copied) {
                 Text(
-                    text = "Copied",
+                    text = stringResource(R.string.copied),
                     modifier = Modifier.padding(end = 4.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 12.sp,
-                        color = palette.secondary
-                    )
+                    style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
                 )
             }
             IconButton(
@@ -567,13 +560,13 @@ private fun CodeBlockView(
                         copied = false
                     }
                 },
-                modifier = Modifier.size(34.dp)
+                modifier = Modifier.size(ToolsDimens.minTouchTarget)
             ) {
                 AppIcon(
                     kind = if (copied) AppIconKind.CHECK else AppIconKind.COPY,
                     tint = if (copied) palette.onBackground else palette.secondary,
                     size = 17.dp,
-                    contentDescription = "Copy code"
+                    contentDescription = stringResource(R.string.cd_copy_code)
                 )
             }
         }

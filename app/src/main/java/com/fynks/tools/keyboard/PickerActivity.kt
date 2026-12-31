@@ -83,7 +83,7 @@ class PickerActivity : Activity() {
                 failureToastShown = true
                 Toast.makeText(
                     this,
-                    "Couldn't open keyboard picker. Enable at least two keyboards in Settings.",
+                    getString(R.string.picker_failed),
                     Toast.LENGTH_SHORT
                 ).show()
             }

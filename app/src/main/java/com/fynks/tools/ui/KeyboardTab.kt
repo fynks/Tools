@@ -1,8 +1,12 @@
 package com.fynks.tools.ui
 
+import androidx.compose.ui.res.stringResource
+import com.fynks.tools.R
+
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -12,7 +16,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -58,12 +65,13 @@ fun KeyboardTab(
 ) {
     val palette = LocalToolsPalette.current
     val context = LocalContext.current
+    val pickerFailedText = stringResource(R.string.keyboard_picker_failed)
 
     fun openChooser() {
         try {
             context.startActivity(Intent(context, PickerActivity::class.java))
         } catch (_: Exception) {
-            showMessage("Couldn't open the keyboard picker")
+            showMessage(pickerFailedText)
         }
     }
 
@@ -85,16 +93,17 @@ fun KeyboardTab(
     Column(modifier = modifier.fillMaxSize().background(palette.background)) {
         BrandTopBar(onSettings = onSettings)
 
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 30.dp)
+            modifier = Modifier.widthIn(max = ToolsDimens.contentMaxWidth).fillMaxSize(),
+            contentPadding = PaddingValues(start = ToolsDimens.screenPadding, end = ToolsDimens.screenPadding, top = ToolsDimens.screenTop, bottom = ToolsDimens.screenBottom)
         ) {
             item {
-                ScreenHeadline("Choose a keyboard.")
+                ScreenHeadline(stringResource(R.string.keyboard_headline))
             }
             item {
                 ScreenSubhead(
-                    text = "Open the chooser, or flip between SwiftKey and Gboard.",
+                    text = stringResource(R.string.keyboard_subhead),
                     modifier = Modifier.padding(top = 10.dp, bottom = 22.dp)
                 )
             }
@@ -105,25 +114,15 @@ fun KeyboardTab(
                 PaperCard {
                     Column(Modifier.padding(16.dp)) {
                         Text(
-                            text = state.currentLabel?.takeIf { it.isNotBlank() } ?: "Unknown",
-                            style = TextStyle(
-                                fontFamily = FontFamily.Serif,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 19.sp,
-                                lineHeight = 24.sp,
-                                color = palette.onBackground
-                            )
+                            text = state.currentLabel?.takeIf { it.isNotBlank() } ?: stringResource(R.string.keyboard_unknown),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, color = palette.onBackground)
                         )
                         val id = state.currentId
                         if (!id.isNullOrBlank()) {
                             Text(
                                 text = id.substringBefore('/'),
                                 modifier = Modifier.padding(top = 4.dp),
-                                style = TextStyle(
-                                    fontFamily = FontFamily.SansSerif,
-                                    fontSize = 13.sp,
-                                    color = palette.secondary
-                                )
+                                style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary)
                             )
                         }
                         HorizontalDivider(
@@ -142,8 +141,8 @@ fun KeyboardTab(
                 Spacer(Modifier.height(20.dp))
                 Button(
                     onClick = { openChooser() },
-                    modifier = Modifier.fillMaxWidth().height(54.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = ToolsDimens.primaryButtonHeight),
+                    shape = ToolsDimens.buttonShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = palette.onBackground,
                         contentColor = palette.background
@@ -152,12 +151,8 @@ fun KeyboardTab(
                     AppIcon(AppIconKind.KEYBOARD, tint = palette.background, size = 20.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "Open keyboard chooser",
-                        style = TextStyle(
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        )
+                        text = stringResource(R.string.keyboard_open_chooser),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }
             }
@@ -166,22 +161,17 @@ fun KeyboardTab(
                 Spacer(Modifier.height(26.dp))
                 SectionLabel("QUICK FLIP · OPTIONAL ROOT")
                 Text(
-                    text = "With root, this flips directly. Without root, it opens the chooser.",
+                    text = stringResource(R.string.keyboard_flip_help),
                     modifier = Modifier.padding(top = 10.dp, bottom = 16.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        color = palette.secondary
-                    )
+                    style = MaterialTheme.typography.labelMedium.copy(color = palette.secondary)
                 )
                 val target = state.flipTargetLabel
                 OutlinedButton(
                     onClick = { viewModel.flip(onFallback = { openChooser() }) },
                     enabled = !state.flipInProgress,
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, palette.onBackground.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = ToolsDimens.secondaryButtonHeight),
+                    shape = ToolsDimens.buttonShape,
+                    border = BorderStroke(1.dp, palette.outline),
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = palette.onBackground,
                         disabledContentColor = palette.secondary
@@ -189,26 +179,17 @@ fun KeyboardTab(
                 ) {
                     Text(
                         text = when {
-                            state.flipInProgress -> "Switching…"
-                            target != null -> "Flip to $target"
-                            else -> "Flip keyboard"
+                            state.flipInProgress -> stringResource(R.string.keyboard_switching)
+                            target != null -> stringResource(R.string.keyboard_flip_to, target)
+                            else -> stringResource(R.string.keyboard_flip)
                         },
-                        style = TextStyle(
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        )
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }
                 Text(
-                    text = "Root is only used to flip.",
+                    text = stringResource(R.string.keyboard_root_note),
                     modifier = Modifier.padding(top = 10.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                        fontSize = 13.sp,
-                        color = palette.secondary
-                    )
+                    style = MaterialTheme.typography.bodySmall.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = palette.secondary)
                 )
             }
 
@@ -216,32 +197,23 @@ fun KeyboardTab(
                 Spacer(Modifier.height(26.dp))
                 SectionLabel("QUICK SETTINGS TILE")
                 Text(
-                    text = "Add the Keyboard tile in Quick Settings edit mode. Tap to flip or open the chooser; long-press to open the chooser.",
+                    text = stringResource(R.string.keyboard_tile_help),
                     modifier = Modifier.padding(top = 10.dp, bottom = 16.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        color = palette.secondary
-                    )
+                    style = MaterialTheme.typography.labelMedium.copy(color = palette.secondary)
                 )
                 if (Build.VERSION.SDK_INT >= 33) {
                     OutlinedButton(
                         onClick = { requestAddTile(context, showMessage) },
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = ToolsDimens.secondaryButtonHeight),
+                        shape = ToolsDimens.buttonShape,
                         border = BorderStroke(1.dp, palette.outline),
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = palette.onBackground
                         )
                     ) {
                         Text(
-                            text = "Add tile",
-                            style = TextStyle(
-                                fontFamily = FontFamily.SansSerif,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            )
+                            text = stringResource(R.string.keyboard_add_tile),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
                 }
@@ -249,16 +221,13 @@ fun KeyboardTab(
 
             item {
                 Text(
-                    text = "Enable at least two keyboards in Settings to use the chooser.",
+                    text = stringResource(R.string.keyboard_enable_two),
                     modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 12.sp,
-                        color = palette.secondary
-                    ),
+                    style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary),
                     textAlign = TextAlign.Center
                 )
             }
+        }
         }
     }
 
@@ -275,20 +244,12 @@ private fun KeyboardAvailabilityRow(label: String, available: Boolean, palette: 
         Spacer(Modifier.width(8.dp))
         Text(
             text = label,
-            style = TextStyle(
-                fontFamily = FontFamily.SansSerif,
-                fontSize = 14.sp,
-                color = palette.onBackground
-            )
+            style = MaterialTheme.typography.labelMedium.copy(color = palette.onBackground)
         )
         Spacer(Modifier.weight(1f))
         Text(
-            text = if (available) "Enabled" else "Not enabled",
-            style = TextStyle(
-                fontFamily = FontFamily.SansSerif,
-                fontSize = 12.sp,
-                color = palette.secondary
-            )
+            text = if (available) stringResource(R.string.keyboard_enabled) else stringResource(R.string.keyboard_not_enabled),
+            style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
         )
     }
 }
@@ -307,16 +268,16 @@ private fun requestAddTile(context: android.content.Context, showMessage: (Strin
                 // 2 unsupported (StatusBarManager, API 33).
                 val message = when (result) {
                     android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
-                        "Tile added. Find it in Quick Settings."
+                        context.getString(R.string.tile_added)
                     android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
-                        "Tile already in Quick Settings"
-                    2 -> "Tiles aren't supported here"
-                    else -> "Couldn't add tile. Use Quick Settings edit mode."
+                        context.getString(R.string.tile_already_added)
+                    2 -> context.getString(R.string.tile_unsupported)
+                    else -> context.getString(R.string.tile_add_failed)
                 }
                 showMessage(message)
             }
         )
     } catch (_: Exception) {
-        showMessage("Couldn't add tile. Use Quick Settings edit mode.")
+        showMessage(context.getString(R.string.tile_add_failed))
     }
 }
