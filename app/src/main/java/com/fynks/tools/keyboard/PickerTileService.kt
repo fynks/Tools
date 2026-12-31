@@ -12,6 +12,7 @@ import com.fynks.tools.R
 import com.fynks.tools.core.ImeIds
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Quick Settings tile that flips between this device's two keyboards in one
@@ -38,8 +39,13 @@ class PickerTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
+        if (!FLIPPING.compareAndSet(false, true)) return
         WORKER.execute {
-            val result = KeyboardFlip(this).flip()
+            val result = try {
+                KeyboardFlip(this).flip()
+            } finally {
+                FLIPPING.set(false)
+            }
             main.post {
                 if (result == KeyboardFlip.Result.SWITCHED) {
                     refreshTile()
@@ -92,5 +98,6 @@ class PickerTileService : TileService() {
 
     private companion object {
         val WORKER: ExecutorService = Executors.newSingleThreadExecutor()
+        val FLIPPING = AtomicBoolean(false)
     }
 }

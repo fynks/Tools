@@ -156,6 +156,7 @@ dependencies {
 
     // Image loading for Markdown images (local files, content URIs, https).
     implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
 
     // CommonMark parsing (spec-compliant, tiny, no WebView) + GFM extensions.
     implementation(libs.commonmark)

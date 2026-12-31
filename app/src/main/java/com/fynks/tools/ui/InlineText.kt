@@ -1,6 +1,8 @@
 package com.fynks.tools.ui
 
-import androidx.compose.foundation.text.ClickableText
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -16,14 +18,11 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.fynks.tools.core.Inline
 
-private const val URL_TAG = "md_url"
-
 /**
  * Renders a run of inline Markdown (emphasis, code, links...) into a single
- * styled [AnnotatedString]. Links are the classic string-annotation kind:
- * tappable without a browser engine, and searchable text stays real text.
+ * styled [AnnotatedString]. Links are link annotations: tappable without a
+ * browser engine, and searchable text stays real text.
  */
-@Suppress("DEPRECATION")
 @Composable
 fun InlineMarkdownText(
     inlines: List<Inline>,
@@ -39,7 +38,7 @@ fun InlineMarkdownText(
     onOpenLink: (String) -> Unit = {}
 ) {
     val palette = LocalToolsPalette.current
-    val annotated = remember(inlines, query, palette) {
+    val annotated = remember(inlines, query, palette, fontSize, onOpenLink) {
         buildAnnotated(
             inlines = inlines,
             query = query,
@@ -47,10 +46,13 @@ fun InlineMarkdownText(
             codeBackground = palette.codeBackground,
             linkColor = palette.link,
             highlightColor = palette.highlight,
-            mutedColor = palette.secondary
+            mutedColor = palette.secondary,
+            onOpenLink = onOpenLink
         )
     }
-    ClickableText(
+    // Text with LinkAnnotation keeps links reachable by TalkBack and lets
+    // them sit inside a SelectionContainer, unlike the deprecated ClickableText.
+    Text(
         text = annotated,
         modifier = modifier,
         style = TextStyle(
@@ -61,12 +63,7 @@ fun InlineMarkdownText(
             fontSize = fontSize,
             lineHeight = lineHeight,
             textDecoration = if (strikethrough) TextDecoration.LineThrough else TextDecoration.None
-        ),
-        onClick = { offset ->
-            annotated.getStringAnnotations(URL_TAG, offset, offset)
-                .firstOrNull()
-                ?.let { onOpenLink(it.item) }
-        }
+        )
     )
 }
 
@@ -77,7 +74,8 @@ private fun buildAnnotated(
     codeBackground: Color,
     linkColor: Color,
     highlightColor: Color,
-    mutedColor: Color
+    mutedColor: Color,
+    onOpenLink: (String) -> Unit
 ): AnnotatedString {
     val builder = AnnotatedString.Builder()
 
@@ -86,11 +84,9 @@ private fun buildAnnotated(
             builder.append(text)
             return
         }
-        val lowerText = text.lowercase()
-        val lowerQuery = query.lowercase()
         var start = 0
         while (true) {
-            val found = lowerText.indexOf(lowerQuery, start)
+            val found = text.indexOf(query, startIndex = start, ignoreCase = true)
             if (found < 0) break
             builder.append(text.substring(start, found))
             builder.pushStyle(SpanStyle(background = highlightColor))
@@ -134,13 +130,17 @@ private fun buildAnnotated(
             is Inline.Link -> {
                 val destination = inline.destination?.trim()
                 if (!destination.isNullOrEmpty()) {
-                    val annotationIndex = builder.pushStringAnnotation(URL_TAG, destination)
-                    val styleIndex = builder.pushStyle(
-                        SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)
+                    builder.pushLink(
+                        LinkAnnotation.Clickable(
+                            tag = destination,
+                            styles = TextLinkStyles(
+                                style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)
+                            ),
+                            linkInteractionListener = { onOpenLink(destination) }
+                        )
                     )
                     inline.children.forEach { appendInline(it) }
-                    builder.pop(styleIndex)
-                    builder.pop(annotationIndex)
+                    builder.pop()
                 } else {
                     inline.children.forEach { appendInline(it) }
                 }

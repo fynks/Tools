@@ -1,15 +1,17 @@
 package com.fynks.tools.ui
 
+import com.fynks.tools.R
+
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** The three top-level tools, in bottom-bar order. Links is the default tab. */
-enum class ToolsTab(val label: String, val icon: AppIconKind) {
-    LINKS("Links", AppIconKind.LINK),
-    READ("Read", AppIconKind.DOCUMENT),
-    KEYBOARD("Keyboard", AppIconKind.KEYBOARD)
+enum class ToolsTab(@androidx.annotation.StringRes val labelRes: Int, val icon: AppIconKind) {
+    LINKS(R.string.tab_links, AppIconKind.LINK),
+    READ(R.string.tab_read, AppIconKind.DOCUMENT),
+    KEYBOARD(R.string.tab_keyboard, AppIconKind.KEYBOARD)
 }
 
 /**

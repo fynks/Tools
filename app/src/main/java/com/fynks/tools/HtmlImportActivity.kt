@@ -1,9 +1,17 @@
 package com.fynks.tools
 
+import com.fynks.tools.ui.ToolsDimens
+
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.fynks.tools.R
+
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -85,6 +93,16 @@ class HtmlImportActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (saving) return
+        setIntent(intent)
+        ready = false
+        drafts = emptyList()
+        fileLabel = ""
+        loadDrafts()
+    }
+
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
@@ -149,44 +167,34 @@ private fun SaveLinksDialog(
     onDismiss: () -> Unit
 ) {
     val palette = LocalToolsPalette.current
-    val countLabel = if (linkCount == 1) "1 link found." else "$linkCount links found."
+    val countLabel = pluralStringResource(R.plurals.import_count, linkCount, linkCount)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = palette.background,
+        shape = ToolsDimens.dialogShape,
         title = {
             Text(
-                text = "Save links from this file?",
-                style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 21.sp,
-                    color = palette.onBackground
-                )
+                text = stringResource(R.string.import_dialog_title),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, color = palette.onBackground)
             )
         },
         text = {
             Text(
-                text = "$fileLabel\n\n$countLabel New links are added to Links; " +
-                    "links you already saved are skipped.",
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    color = palette.secondary
-                )
+                text = "$fileLabel\n\n" + stringResource(R.string.import_dialog_body, countLabel),
+                style = MaterialTheme.typography.labelMedium.copy(color = palette.secondary)
             )
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = !saving) {
                 Text(
-                    if (saving) "Saving links…" else "Save links",
+                    if (saving) stringResource(R.string.import_dialog_saving) else stringResource(R.string.import_dialog_save),
                     color = palette.onBackground
                 )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !saving) {
-                Text("Cancel", color = palette.secondary)
+                Text(stringResource(R.string.cancel), color = palette.secondary)
             }
         }
     )

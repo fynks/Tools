@@ -14,6 +14,9 @@ object LinkCanonicalizer {
         val match = urlPattern.find(text) ?: return null
         var candidate = match.value
         while (candidate.isNotEmpty() && candidate.last() in trailingPunctuation) {
+            val last = candidate.last()
+            if (last == ')' && candidate.count { it == '(' } >= candidate.count { it == ')' }) break
+            if (last == ']' && candidate.count { it == '[' } >= candidate.count { it == ']' }) break
             candidate = candidate.dropLast(1)
         }
         return candidate.takeIf { it.isNotEmpty() }

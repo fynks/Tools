@@ -42,13 +42,16 @@ class PageMetadataFetcher(
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(8192)
         var total = 0
+        var tail = ""
         while (total < maxBytes) {
             val count = input.read(buffer, 0, minOf(buffer.size, maxBytes - total))
             if (count <= 0) break
             output.write(buffer, 0, count)
             total += count
-            // Metadata lives in <head>; stop there instead of reading the page.
-            if (String(buffer, 0, count, Charsets.ISO_8859_1).contains("</head>", ignoreCase = true)) break
+            // Metadata lives in <head>; keep a 6-char overlap so "</head>" split across reads still matches.
+            val chunk = String(buffer, 0, count, Charsets.ISO_8859_1)
+            if ((tail + chunk).contains("</head>", ignoreCase = true)) break
+            tail = chunk.takeLast(6)
         }
         return output.toByteArray()
     }

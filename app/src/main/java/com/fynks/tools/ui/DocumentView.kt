@@ -1,8 +1,12 @@
 package com.fynks.tools.ui
 
+import androidx.compose.ui.res.stringResource
+import com.fynks.tools.R
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -172,9 +176,9 @@ private data class HeadingStyle(
 )
 
 private fun headingStyle(level: Int, scale: Float, palette: ToolsPalette): HeadingStyle = when (level) {
-    1 -> HeadingStyle((30f * scale).sp, (37f * scale).sp, FontFamily.Serif, FontWeight.Bold, palette.onBackground, 20.dp, 10.dp)
-    2 -> HeadingStyle((24f * scale).sp, (30f * scale).sp, FontFamily.Serif, FontWeight.Bold, palette.onBackground, 18.dp, 8.dp)
-    3 -> HeadingStyle((20f * scale).sp, (26f * scale).sp, FontFamily.Serif, FontWeight.SemiBold, palette.onBackground, 14.dp, 6.dp)
+    1 -> HeadingStyle((32f * scale).sp, (39f * scale).sp, FontFamily.Serif, FontWeight.Bold, palette.onBackground, 26.dp, 12.dp)
+    2 -> HeadingStyle((25f * scale).sp, (32f * scale).sp, FontFamily.Serif, FontWeight.Bold, palette.onBackground, 22.dp, 9.dp)
+    3 -> HeadingStyle((20.5f * scale).sp, (27f * scale).sp, FontFamily.Serif, FontWeight.SemiBold, palette.onBackground, 18.dp, 7.dp)
     4 -> HeadingStyle((17f * scale).sp, (23f * scale).sp, FontFamily.SansSerif, FontWeight.SemiBold, palette.onBackground, 12.dp, 5.dp)
     5 -> HeadingStyle((15f * scale).sp, (20f * scale).sp, FontFamily.SansSerif, FontWeight.Bold, palette.onBackground, 10.dp, 4.dp)
     else -> HeadingStyle((13.5f * scale).sp, (18f * scale).sp, FontFamily.SansSerif, FontWeight.Bold, palette.secondary, 10.dp, 4.dp)
@@ -234,7 +238,7 @@ private fun ParagraphView(
             inlines = inlines,
             modifier = modifier,
             fontSize = bodySize,
-            lineHeight = bodySize * 1.58f,
+            lineHeight = bodySize * 1.66f,
             color = textColor,
             query = query,
             strikethrough = strikethrough,
@@ -251,7 +255,7 @@ private fun ParagraphView(
                         InlineMarkdownText(
                             inlines = segment.inlines,
                             fontSize = bodySize,
-                            lineHeight = bodySize * 1.58f,
+                            lineHeight = bodySize * 1.66f,
                             color = textColor,
                             query = query,
                             strikethrough = strikethrough,
@@ -284,18 +288,21 @@ private fun QuoteView(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalToolsPalette.current
+    val shape = RoundedCornerShape(12.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .clip(shape)
+            .background(palette.surfaceVariant.copy(alpha = if (palette.isDark) 0.72f else 0.85f))
             .drawBehind {
                 drawRoundRect(
-                    color = palette.onBackground.copy(alpha = 0.38f),
-                    topLeft = Offset(0f, 2.dp.toPx()),
-                    size = Size(3.dp.toPx(), (size.height - 4.dp.toPx()).coerceAtLeast(0f)),
+                    color = palette.onBackground.copy(alpha = 0.42f),
+                    topLeft = Offset(0f, 8.dp.toPx()),
+                    size = Size(3.dp.toPx(), (size.height - 16.dp.toPx()).coerceAtLeast(0f)),
                     cornerRadius = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
                 )
             }
-            .padding(start = 17.dp)
+            .padding(start = 18.dp, end = 14.dp, top = 10.dp, bottom = 10.dp)
     ) {
         blocks.forEach { child ->
             BlockView(
@@ -430,7 +437,7 @@ private fun TableView(
         if (block.headers.isNotEmpty()) listOf(block.headers) + block.rows else block.rows
     if (allRows.isEmpty()) return
     val headerCount = if (block.headers.isNotEmpty()) 1 else 0
-    val shape = RoundedCornerShape(12.dp)
+    val shape = ToolsDimens.cardShape
 
     Column(
         modifier = modifier
@@ -482,10 +489,10 @@ private fun ImageBlockView(
     Column(modifier = modifier.fillMaxWidth()) {
         AsyncImage(
             model = src,
-            contentDescription = alt.ifBlank { "Image" },
+            contentDescription = alt.ifBlank { stringResource(R.string.cd_image) },
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(ToolsDimens.cardShape)
                 .background(palette.surfaceVariant),
             contentScale = ContentScale.FillWidth,
             placeholder = ColorPainter(palette.surfaceVariant),
@@ -495,12 +502,7 @@ private fun ImageBlockView(
             Text(
                 text = alt,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontStyle = FontStyle.Italic,
-                    fontSize = 13.sp,
-                    color = palette.secondary
-                ),
+                style = MaterialTheme.typography.displayMedium.copy(fontStyle = FontStyle.Italic, color = palette.secondary),
                 textAlign = TextAlign.Center
             )
         }
@@ -523,7 +525,7 @@ private fun CodeBlockView(
     var copied by remember(text, language) { mutableStateOf(false) }
     val scale = fontSizeSp / 18f
     val highlighted = remember(text, query, palette) { highlightCode(text, palette, query) }
-    val shape = RoundedCornerShape(12.dp)
+    val shape = ToolsDimens.cardShape
 
     Column(
         modifier = modifier
@@ -539,23 +541,17 @@ private fun CodeBlockView(
             Text(
                 text = language.ifBlank { "code" }.uppercase(),
                 modifier = Modifier.weight(1f),
-                style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
+                style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 10.sp,
                     letterSpacing = 1.3.sp,
-                    color = palette.secondary
+                    color = palette.secondary,
                 )
             )
             if (copied) {
                 Text(
-                    text = "Copied",
+                    text = stringResource(R.string.copied),
                     modifier = Modifier.padding(end = 4.dp),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 12.sp,
-                        color = palette.secondary
-                    )
+                    style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
                 )
             }
             IconButton(
@@ -567,21 +563,22 @@ private fun CodeBlockView(
                         copied = false
                     }
                 },
-                modifier = Modifier.size(34.dp)
+                modifier = Modifier.size(ToolsDimens.minTouchTarget)
             ) {
                 AppIcon(
                     kind = if (copied) AppIconKind.CHECK else AppIconKind.COPY,
                     tint = if (copied) palette.onBackground else palette.secondary,
                     size = 17.dp,
-                    contentDescription = "Copy code"
+                    contentDescription = stringResource(R.string.cd_copy_code)
                 )
             }
         }
+        HorizontalDivider(color = palette.outline, thickness = 0.75.dp)
         Box(
             Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(start = 14.dp, end = 14.dp, bottom = 13.dp, top = 3.dp)
+                .padding(start = 14.dp, end = 14.dp, bottom = 14.dp, top = 10.dp)
         ) {
             SelectionContainer {
                 Text(
@@ -635,11 +632,9 @@ private fun highlightCode(code: String, palette: ToolsPalette, query: String): A
     if (last < code.length) builder.append(code.substring(last))
 
     if (query.isNotBlank()) {
-        val lowerCode = code.lowercase()
-        val lowerQuery = query.lowercase()
         var start = 0
         while (true) {
-            val found = lowerCode.indexOf(lowerQuery, start)
+            val found = code.indexOf(query, startIndex = start, ignoreCase = true)
             if (found < 0) break
             builder.addStyle(
                 SpanStyle(background = palette.highlight),

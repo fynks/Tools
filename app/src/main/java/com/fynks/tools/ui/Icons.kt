@@ -162,11 +162,11 @@ fun AppIcon(
                 strokePath {
                     moveTo(0.38f * w, 0.32f * h)
                     lineTo(0.38f * w, 0.21f * h)
-                    quadraticBezierTo(0.38f * w, 0.13f * h, 0.46f * w, 0.13f * h)
+                    quadraticTo(0.38f * w, 0.13f * h, 0.46f * w, 0.13f * h)
                     lineTo(0.75f * w, 0.13f * h)
-                    quadraticBezierTo(0.85f * w, 0.13f * h, 0.85f * w, 0.23f * h)
+                    quadraticTo(0.85f * w, 0.13f * h, 0.85f * w, 0.23f * h)
                     lineTo(0.85f * w, 0.60f * h)
-                    quadraticBezierTo(0.85f * w, 0.70f * h, 0.75f * w, 0.70f * h)
+                    quadraticTo(0.85f * w, 0.70f * h, 0.75f * w, 0.70f * h)
                     lineTo(0.66f * w, 0.70f * h)
                 }
             }
@@ -175,9 +175,9 @@ fun AppIcon(
                 strokePath {
                     moveTo(0.31f * w, 0.32f * h)
                     lineTo(0.36f * w, 0.82f * h)
-                    quadraticBezierTo(0.365f * w, 0.87f * h, 0.42f * w, 0.87f * h)
+                    quadraticTo(0.365f * w, 0.87f * h, 0.42f * w, 0.87f * h)
                     lineTo(0.58f * w, 0.87f * h)
-                    quadraticBezierTo(0.635f * w, 0.87f * h, 0.64f * w, 0.82f * h)
+                    quadraticTo(0.635f * w, 0.87f * h, 0.64f * w, 0.82f * h)
                     lineTo(0.69f * w, 0.32f * h)
                 }
                 line(0.22f, 0.32f, 0.78f, 0.32f)
@@ -200,11 +200,11 @@ fun AppIcon(
                 strokePath {
                     moveTo(0.72f * w, 0.52f * h)
                     lineTo(0.72f * w, 0.74f * h)
-                    quadraticBezierTo(0.72f * w, 0.78f * h, 0.68f * w, 0.78f * h)
+                    quadraticTo(0.72f * w, 0.78f * h, 0.68f * w, 0.78f * h)
                     lineTo(0.26f * w, 0.78f * h)
-                    quadraticBezierTo(0.22f * w, 0.78f * h, 0.22f * w, 0.74f * h)
+                    quadraticTo(0.22f * w, 0.78f * h, 0.22f * w, 0.74f * h)
                     lineTo(0.22f * w, 0.32f * h)
-                    quadraticBezierTo(0.22f * w, 0.28f * h, 0.26f * w, 0.28f * h)
+                    quadraticTo(0.22f * w, 0.28f * h, 0.26f * w, 0.28f * h)
                     lineTo(0.46f * w, 0.28f * h)
                 }
                 line(0.46f, 0.54f, 0.8f, 0.2f)

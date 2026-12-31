@@ -2,6 +2,7 @@ package com.fynks.tools.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.fynks.tools.core.AppSettings
 import com.fynks.tools.core.RecentEntry
 import com.fynks.tools.core.ThemeMode
@@ -42,10 +43,10 @@ class DocumentStore(context: Context) {
 
     @Synchronized
     fun saveSettings(settings: AppSettings) {
-        prefs.edit()
-            .putString(KEY_THEME, settings.themeMode.name)
-            .putInt(KEY_FONT_SIZE, settings.fontSize)
-            .apply()
+        prefs.edit {
+            putString(KEY_THEME, settings.themeMode.name)
+            putInt(KEY_FONT_SIZE, settings.fontSize)
+        }
     }
 
     // ---------------------------------------------------------------- recents
@@ -112,7 +113,7 @@ class DocumentStore(context: Context) {
                     .put("opened", entry.lastOpened)
             )
         }
-        prefs.edit().putString(KEY_RECENTS, array.toString()).apply()
+        prefs.edit { putString(KEY_RECENTS, array.toString()) }
     }
 
     // ----------------------------------------------------------------- import

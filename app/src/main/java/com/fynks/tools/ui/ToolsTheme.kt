@@ -87,42 +87,94 @@ val LocalToolsPalette = staticCompositionLocalOf { LightPalette }
  * serif for reading, sans for chrome, monospace for code.
  */
 private val ToolsTypography = Typography(
+    // Small serif marks: the small "A" beside the text size slider, image captions
+    displayMedium = TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 13.sp,
+        lineHeight = 18.sp
+    ),
+    // Screen headlines ("Saved links.")
+    displaySmall = TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 31.sp,
+        lineHeight = 38.sp
+    ),
+    // Empty states, "No headings" and image captions (serif, set in italic at use)
+    headlineMedium = TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 15.sp,
+        lineHeight = 22.sp
+    ),
+    // Sheet titles
+    headlineSmall = TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 24.sp,
+        lineHeight = 30.sp
+    ),
+    // Dialog titles and the contents sheet title
+    titleLarge = TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 21.sp,
+        lineHeight = 27.sp
+    ),
+    // Card titles and the current keyboard label
+    titleMedium = TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 17.sp,
+        lineHeight = 22.sp
+    ),
+    titleSmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 15.sp,
+        lineHeight = 20.sp
+    ),
     bodyLarge = TextStyle(
         fontFamily = FontFamily.Serif,
         fontWeight = FontWeight.Normal,
         fontSize = 18.sp,
         lineHeight = 28.sp
     ),
+    // Screen subheads and field text
     bodyMedium = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp
-    ),
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp
-    ),
-    titleMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 16.sp,
+        fontWeight = FontWeight.Normal,
+        fontSize = 15.sp,
         lineHeight = 22.sp
     ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 1.4.sp
-    ),
+    // Descriptions, URLs and helper text
     bodySmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
         lineHeight = 18.sp
+    ),
+    // Button labels
+    labelLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 15.sp,
+        lineHeight = 20.sp
+    ),
+    // Text buttons and top bar titles
+    labelMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 14.sp,
+        lineHeight = 18.sp
+    ),
+    // Metadata and small captions
+    labelSmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.sp,
+        lineHeight = 16.sp
     )
 )
 
@@ -157,6 +209,15 @@ fun ToolsTheme(themeMode: ThemeMode, content: @Composable () -> Unit) {
             onSecondary = palette.background,
             outline = palette.outline,
             outlineVariant = palette.outline,
+            primaryContainer = palette.surfaceVariant,
+            onPrimaryContainer = palette.onBackground,
+            secondaryContainer = palette.surfaceVariant,
+            onSecondaryContainer = palette.onBackground,
+            surfaceContainerLowest = palette.background,
+            surfaceContainerLow = palette.surface,
+            surfaceContainer = palette.surface,
+            surfaceContainerHigh = palette.surfaceVariant,
+            surfaceContainerHighest = palette.surfaceVariant,
             error = palette.error,
             onError = Color.White
         )
@@ -174,6 +235,15 @@ fun ToolsTheme(themeMode: ThemeMode, content: @Composable () -> Unit) {
             onSecondary = Color.White,
             outline = palette.outline,
             outlineVariant = palette.outline,
+            primaryContainer = palette.surfaceVariant,
+            onPrimaryContainer = palette.onBackground,
+            secondaryContainer = palette.surfaceVariant,
+            onSecondaryContainer = palette.onBackground,
+            surfaceContainerLowest = palette.background,
+            surfaceContainerLow = palette.surface,
+            surfaceContainer = palette.surface,
+            surfaceContainerHigh = palette.surfaceVariant,
+            surfaceContainerHighest = palette.surfaceVariant,
             error = palette.error,
             onError = Color.White
         )

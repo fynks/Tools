@@ -122,7 +122,7 @@ class LinkStore(context: Context) {
     }
 
     private fun withMetadata(link: SavedLink, metadata: LinkMetadata): SavedLink {
-        val fallbackTitle = LinkCanonicalizer.titleFor(link.url)
+        val fallbackTitle = LinkCanonicalizer.titleFor(link.url).take(120)
         return link.copy(
             title = if (link.title == fallbackTitle && !metadata.title.isNullOrBlank()) {
                 metadata.title.orEmpty().take(160)
