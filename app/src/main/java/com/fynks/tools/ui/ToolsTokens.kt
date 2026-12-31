@@ -42,6 +42,8 @@ object ToolsDimens {
     val buttonShape = RoundedCornerShape(12.dp)
     val fieldShape = RoundedCornerShape(10.dp)
     val pillShape = RoundedCornerShape(50)
+    val dialogShape = RoundedCornerShape(20.dp)
+    val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 }
 
 /** Shared animation timings so tab, bar and sheet transitions match. */

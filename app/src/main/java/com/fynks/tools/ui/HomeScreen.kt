@@ -1,5 +1,10 @@
 package com.fynks.tools.ui
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.ui.res.stringResource
 import com.fynks.tools.R
 
@@ -133,11 +138,7 @@ fun HomeScreen(
             }
         } else {
             item {
-                Text(
-                    text = stringResource(R.string.no_recent_files),
-                    modifier = Modifier.padding(top = 30.dp),
-                    style = MaterialTheme.typography.headlineMedium.copy(fontStyle = FontStyle.Italic, color = palette.secondary)
-                )
+                EmptyState(text = stringResource(R.string.no_recent_files), icon = AppIconKind.DOCUMENT)
             }
         }
 
@@ -147,6 +148,7 @@ fun HomeScreen(
         AlertDialog(
             onDismissRequest = { confirmClear = false },
             containerColor = palette.background,
+        shape = ToolsDimens.dialogShape,
             title = {
                 Text(
                     text = stringResource(R.string.clear_recents_title),
@@ -187,10 +189,20 @@ private fun RecentRow(
 ) {
     val palette = LocalToolsPalette.current
     Row(
-        modifier = Modifier.fillMaxWidth().clickable { onOpen() }.padding(vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().clickable { onOpen() }.padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.weight(1f)) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(palette.surfaceVariant)
+                .border(1.dp, palette.outline, RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            AppIcon(AppIconKind.DOCUMENT, tint = palette.onBackground, size = 20.dp)
+        }
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
             Text(
                 text = entry.name,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, color = palette.onBackground),

@@ -1,5 +1,6 @@
 package com.fynks.tools.ui
 
+import androidx.core.net.toUri
 import androidx.compose.ui.res.stringResource
 import com.fynks.tools.R
 
@@ -41,6 +42,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
@@ -103,6 +107,7 @@ fun BrandTopBar(
                 )
             }
         }
+        HorizontalDivider(color = palette.outline, thickness = 0.75.dp)
     }
 }
 
@@ -251,6 +256,7 @@ fun ReaderTopBar(
                 }
             }
             bottom()
+            HorizontalDivider(color = palette.outline, thickness = 0.75.dp)
         }
     }
 }
@@ -378,6 +384,32 @@ fun SegmentedControl(
     }
 }
 
+/** Quiet centred empty state: a small icon over a serif italic line. */
+@Composable
+fun EmptyState(text: String, icon: AppIconKind, modifier: Modifier = Modifier) {
+    val palette = LocalToolsPalette.current
+    Column(
+        modifier = modifier.fillMaxWidth().padding(top = 30.dp, bottom = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(palette.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            AppIcon(icon, tint = palette.secondary, size = 24.dp)
+        }
+        Text(
+            text = text,
+            modifier = Modifier.padding(top = 12.dp),
+            style = MaterialTheme.typography.headlineMedium.copy(fontStyle = FontStyle.Italic, color = palette.secondary),
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
 @Composable
 fun SectionLabel(text: String) {
     val palette = LocalToolsPalette.current
@@ -407,7 +439,8 @@ fun SettingsSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = palette.background,
-        contentColor = palette.onBackground
+        contentColor = palette.onBackground,
+        shape = ToolsDimens.sheetShape
     ) {
         Column(
             Modifier
@@ -439,12 +472,14 @@ fun SettingsSheet(
                     style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
                 )
             }
-            SegmentedControl(
-                labels = listOf(stringResource(R.string.theme_system), stringResource(R.string.theme_light), stringResource(R.string.theme_dark)),
-                selectedIndex = settings.themeMode.ordinal,
-                onSelect = { onThemeMode(ThemeMode.entries[it]) },
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
-            )
+            PaperCard(modifier = Modifier.padding(top = 10.dp)) {
+                SegmentedControl(
+                    labels = listOf(stringResource(R.string.theme_system), stringResource(R.string.theme_light), stringResource(R.string.theme_dark)),
+                    selectedIndex = settings.themeMode.ordinal,
+                    onSelect = { onThemeMode(ThemeMode.entries[it]) },
+                    modifier = Modifier.fillMaxWidth().padding(6.dp)
+                )
+            }
 
             Spacer(Modifier.height(22.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -455,8 +490,9 @@ fun SettingsSheet(
                     style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
                 )
             }
+            PaperCard(modifier = Modifier.padding(top = 10.dp)) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -477,6 +513,7 @@ fun SettingsSheet(
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, color = palette.onBackground),
                     textAlign = androidx.compose.ui.text.style.TextAlign.End
                 )
+            }
             }
 
             Spacer(Modifier.height(18.dp))
@@ -511,7 +548,8 @@ fun TocSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = palette.background,
-        contentColor = palette.onBackground
+        contentColor = palette.onBackground,
+        shape = ToolsDimens.sheetShape
     ) {
         Column(
             Modifier
@@ -582,7 +620,7 @@ fun TocSheet(
  * Returns false when no app can handle the link.
  */
 fun openInBrowser(context: Context, rawUrl: String): Boolean {
-    val uri = runCatching { Uri.parse(rawUrl.trim()) }.getOrNull() ?: return false
+    val uri = runCatching { rawUrl.trim().toUri() }.getOrNull() ?: return false
     val scheme = uri.scheme?.lowercase() ?: return false
     if (scheme != "http" && scheme != "https" && scheme != "mailto") return false
     return try {

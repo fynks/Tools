@@ -176,9 +176,9 @@ private data class HeadingStyle(
 )
 
 private fun headingStyle(level: Int, scale: Float, palette: ToolsPalette): HeadingStyle = when (level) {
-    1 -> HeadingStyle((30f * scale).sp, (37f * scale).sp, FontFamily.Serif, FontWeight.Bold, palette.onBackground, 20.dp, 10.dp)
-    2 -> HeadingStyle((24f * scale).sp, (30f * scale).sp, FontFamily.Serif, FontWeight.Bold, palette.onBackground, 18.dp, 8.dp)
-    3 -> HeadingStyle((20f * scale).sp, (26f * scale).sp, FontFamily.Serif, FontWeight.SemiBold, palette.onBackground, 14.dp, 6.dp)
+    1 -> HeadingStyle((32f * scale).sp, (39f * scale).sp, FontFamily.Serif, FontWeight.Bold, palette.onBackground, 26.dp, 12.dp)
+    2 -> HeadingStyle((25f * scale).sp, (32f * scale).sp, FontFamily.Serif, FontWeight.Bold, palette.onBackground, 22.dp, 9.dp)
+    3 -> HeadingStyle((20.5f * scale).sp, (27f * scale).sp, FontFamily.Serif, FontWeight.SemiBold, palette.onBackground, 18.dp, 7.dp)
     4 -> HeadingStyle((17f * scale).sp, (23f * scale).sp, FontFamily.SansSerif, FontWeight.SemiBold, palette.onBackground, 12.dp, 5.dp)
     5 -> HeadingStyle((15f * scale).sp, (20f * scale).sp, FontFamily.SansSerif, FontWeight.Bold, palette.onBackground, 10.dp, 4.dp)
     else -> HeadingStyle((13.5f * scale).sp, (18f * scale).sp, FontFamily.SansSerif, FontWeight.Bold, palette.secondary, 10.dp, 4.dp)
@@ -238,7 +238,7 @@ private fun ParagraphView(
             inlines = inlines,
             modifier = modifier,
             fontSize = bodySize,
-            lineHeight = bodySize * 1.58f,
+            lineHeight = bodySize * 1.66f,
             color = textColor,
             query = query,
             strikethrough = strikethrough,
@@ -255,7 +255,7 @@ private fun ParagraphView(
                         InlineMarkdownText(
                             inlines = segment.inlines,
                             fontSize = bodySize,
-                            lineHeight = bodySize * 1.58f,
+                            lineHeight = bodySize * 1.66f,
                             color = textColor,
                             query = query,
                             strikethrough = strikethrough,
@@ -288,18 +288,21 @@ private fun QuoteView(
     modifier: Modifier = Modifier
 ) {
     val palette = LocalToolsPalette.current
+    val shape = RoundedCornerShape(12.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .clip(shape)
+            .background(palette.surfaceVariant.copy(alpha = if (palette.isDark) 0.72f else 0.85f))
             .drawBehind {
                 drawRoundRect(
-                    color = palette.onBackground.copy(alpha = 0.38f),
-                    topLeft = Offset(0f, 2.dp.toPx()),
-                    size = Size(3.dp.toPx(), (size.height - 4.dp.toPx()).coerceAtLeast(0f)),
+                    color = palette.onBackground.copy(alpha = 0.42f),
+                    topLeft = Offset(0f, 8.dp.toPx()),
+                    size = Size(3.dp.toPx(), (size.height - 16.dp.toPx()).coerceAtLeast(0f)),
                     cornerRadius = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
                 )
             }
-            .padding(start = 17.dp)
+            .padding(start = 18.dp, end = 14.dp, top = 10.dp, bottom = 10.dp)
     ) {
         blocks.forEach { child ->
             BlockView(
@@ -570,11 +573,12 @@ private fun CodeBlockView(
                 )
             }
         }
+        HorizontalDivider(color = palette.outline, thickness = 0.75.dp)
         Box(
             Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(start = 14.dp, end = 14.dp, bottom = 13.dp, top = 3.dp)
+                .padding(start = 14.dp, end = 14.dp, bottom = 14.dp, top = 10.dp)
         ) {
             SelectionContainer {
                 Text(

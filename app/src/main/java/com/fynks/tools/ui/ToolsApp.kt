@@ -4,6 +4,7 @@ import androidx.compose.ui.res.stringResource
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -193,12 +194,22 @@ private fun ToolsBottomBar(
             ) {
                 ToolsTab.entries.forEach { tab ->
                     val isSelected = tab == selected
-                    val tint = if (isSelected) palette.onBackground else palette.secondary
+                    val tint by animateColorAsState(
+                        targetValue = if (isSelected) palette.onBackground else palette.secondary,
+                        animationSpec = ToolsMotion.fast(),
+                        label = "tabTint"
+                    )
+                    val pill by animateColorAsState(
+                        targetValue = if (isSelected) palette.surfaceVariant else androidx.compose.ui.graphics.Color.Transparent,
+                        animationSpec = ToolsMotion.fast(),
+                        label = "tabPill"
+                    )
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(ToolsDimens.cardShape)
-                            .background(if (isSelected) palette.surfaceVariant else androidx.compose.ui.graphics.Color.Transparent)
+                            .padding(horizontal = 6.dp)
+                            .clip(ToolsDimens.pillShape)
+                            .background(pill)
                             .selectable(selected = isSelected, role = Role.Tab) { onSelect(tab) }
                             .semantics {
                                 this.selected = isSelected

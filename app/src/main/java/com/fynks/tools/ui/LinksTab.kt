@@ -1,6 +1,7 @@
 package com.fynks.tools.ui
 
 import androidx.compose.ui.res.stringResource
+import androidx.core.net.toUri
 import com.fynks.tools.R
 
 import android.content.ClipboardManager
@@ -10,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
@@ -178,23 +181,15 @@ fun LinksTab(
 
             if (state.links.isEmpty()) {
                 item {
-                    Text(
-                        text = stringResource(R.string.links_empty),
-                        modifier = Modifier.padding(top = 28.dp),
-                        style = MaterialTheme.typography.headlineMedium.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = palette.secondary)
-                    )
+                    EmptyState(text = stringResource(R.string.links_empty), icon = AppIconKind.LINK)
                 }
             } else if (visibleLinks.isEmpty()) {
                 item {
                     Column {
-                        Text(
-                            text = stringResource(R.string.links_no_match),
-                            modifier = Modifier.padding(top = 28.dp),
-                            style = MaterialTheme.typography.headlineMedium.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = palette.secondary)
-                        )
+                        EmptyState(text = stringResource(R.string.links_no_match), icon = AppIconKind.SEARCH)
                         TextButton(
                             onClick = { viewModel.setQuery("") },
-                            modifier = Modifier.padding(top = 2.dp)
+                            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp)
                         ) {
                             Text(
                                 text = stringResource(R.string.links_clear_search),
@@ -389,29 +384,52 @@ private fun LinkCard(
             onLongClick = onDelete
         )
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                text = link.title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, color = palette.onBackground),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (link.description.isNotBlank()) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val host = remember(link.url) { linkHost(link.url) }
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(palette.surfaceVariant)
+                    .border(1.dp, palette.outline, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
-                    text = link.description,
-                    modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary),
+                    text = host.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "#",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = FontFamily.Serif,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.onBackground
+                    )
+                )
+            }
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text(
+                    text = link.title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, color = palette.onBackground),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (link.description.isNotBlank()) {
+                    Text(
+                        text = link.description,
+                        modifier = Modifier.padding(top = 3.dp),
+                        style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = host.ifBlank { link.url },
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            Text(
-                text = link.url,
-                modifier = Modifier.padding(top = 8.dp),
-                style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
@@ -468,6 +486,7 @@ private fun ToolsAlertDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = palette.background,
+        shape = ToolsDimens.dialogShape,
         title = {
             Text(
                 text = title,
@@ -650,4 +669,10 @@ private fun DeleteAllDialog(
             style = MaterialTheme.typography.labelMedium.copy(color = palette.secondary)
         )
     }
+}
+
+/** Host of a saved link without "www.", for the monogram and the secondary line. */
+internal fun linkHost(url: String): String {
+    val host = runCatching { url.trim().toUri().host }.getOrNull().orEmpty()
+    return host.removePrefix("www.")
 }

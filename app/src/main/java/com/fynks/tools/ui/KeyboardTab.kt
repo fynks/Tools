@@ -160,9 +160,12 @@ fun KeyboardTab(
             item {
                 Spacer(Modifier.height(26.dp))
                 SectionLabel("QUICK FLIP · OPTIONAL ROOT")
+                Spacer(Modifier.height(10.dp))
+                PaperCard {
+                Column(Modifier.padding(16.dp)) {
                 Text(
                     text = stringResource(R.string.keyboard_flip_help),
-                    modifier = Modifier.padding(top = 10.dp, bottom = 16.dp),
+                    modifier = Modifier.padding(bottom = 14.dp),
                     style = MaterialTheme.typography.labelMedium.copy(color = palette.secondary)
                 )
                 val target = state.flipTargetLabel
@@ -191,14 +194,19 @@ fun KeyboardTab(
                     modifier = Modifier.padding(top = 10.dp),
                     style = MaterialTheme.typography.bodySmall.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = palette.secondary)
                 )
+                }
+                }
             }
 
             item {
                 Spacer(Modifier.height(26.dp))
                 SectionLabel("QUICK SETTINGS TILE")
+                Spacer(Modifier.height(10.dp))
+                PaperCard {
+                Column(Modifier.padding(16.dp)) {
                 Text(
                     text = stringResource(R.string.keyboard_tile_help),
-                    modifier = Modifier.padding(top = 10.dp, bottom = 16.dp),
+                    modifier = Modifier.padding(bottom = 14.dp),
                     style = MaterialTheme.typography.labelMedium.copy(color = palette.secondary)
                 )
                 if (Build.VERSION.SDK_INT >= 33) {
@@ -216,6 +224,8 @@ fun KeyboardTab(
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
+                }
+                }
                 }
             }
 

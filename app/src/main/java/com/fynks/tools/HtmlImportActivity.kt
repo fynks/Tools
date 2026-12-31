@@ -1,5 +1,8 @@
 package com.fynks.tools
 
+import com.fynks.tools.ui.ToolsDimens
+
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.fynks.tools.R
 
@@ -164,10 +167,11 @@ private fun SaveLinksDialog(
     onDismiss: () -> Unit
 ) {
     val palette = LocalToolsPalette.current
-    val countLabel = if (linkCount == 1) stringResource(R.string.import_count_one) else stringResource(R.string.import_count_other, linkCount)
+    val countLabel = pluralStringResource(R.plurals.import_count, linkCount, linkCount)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = palette.background,
+        shape = ToolsDimens.dialogShape,
         title = {
             Text(
                 text = stringResource(R.string.import_dialog_title),
