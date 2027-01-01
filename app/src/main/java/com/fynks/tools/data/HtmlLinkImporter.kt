@@ -101,7 +101,7 @@ class HtmlLinkImporter(context: Context) {
 /**
  * Shared by the activities that can receive an HTML file: which Uris a
  * share/view intent carries, and whether one of them is an HTML file
- * (by MIME type, or by an `.html`/`.htm` path. some senders share files
+ * (by MIME type, or by an `.html`/`.htm` path; some senders share files
  * as `text/plain` or a wildcard type, with only the stream saying what it is).
  */
 object HtmlShareIntents {

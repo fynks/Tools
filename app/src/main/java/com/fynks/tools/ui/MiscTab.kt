@@ -66,7 +66,7 @@ import java.util.function.Consumer
  * Root decides what is offered: the keyboard chooser and adding tiles
  * work without it, while the flip, Private DNS and the debugging
  * switches are disabled until the ViewModel's root check passes. Every
- * tool keeps its own honest fallback where one exists. the chooser
+ * tool keeps its own honest fallback where one exists, the chooser
  * button next to the disabled flip is exactly that.
  */
 @Composable

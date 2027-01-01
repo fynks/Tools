@@ -63,8 +63,8 @@ class LinkStore(context: Context) {
     }
 
     /**
-     * Saves many drafts (an HTML import) in one write. Duplicates. against
-     * the library and within the batch itself. and invalid URLs are counted
+     * Saves many drafts (an HTML import) in one write. Duplicates, both against
+     * the library and within the batch itself, and invalid URLs are counted
      * and skipped. The batch shares one timestamp, so file order is the
      * order shown at the top of the library.
      */

@@ -88,7 +88,7 @@ data class MiscUiState(
  * manager prompt must never ambush someone who never opens Misc.
  * Re-asking on every resume would nag just the same; [checkRoot] with
  * force is the manual "check again" path.
- * Tiles deliberately do not reuse this cached answer. a tile tap is an
+ * Tiles deliberately do not reuse this cached answer; a tile tap is an
  * explicit action, so it simply tries (and prompts, or fails fast).
  */
 class MiscViewModel(application: Application) : AndroidViewModel(application) {

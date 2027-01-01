@@ -15,7 +15,7 @@ package com.fynks.tools.core
  *   it with the persistent system property `persist.security.adbinput`
  *   (read by system_server whenever it decides whether an ADB session may
  *   inject input or grant permissions), mirrored on some builds into the
- *   global setting below. Writes therefore set the property. trying
+ *   global setting below. Writes therefore set the property, trying
  *   `setprop` first and Magisk/KernelSU's `resetprop` second, because the
  *   property service refuses some persist writes from some su contexts -
  *   and also write the mirrored global key, which stock Android simply

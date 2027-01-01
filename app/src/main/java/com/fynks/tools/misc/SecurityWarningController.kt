@@ -82,7 +82,7 @@ class SecurityWarningController(private val context: Context) {
          * headless Xposed hook (`dev.hengen.uiskipper`) injected into
          * com.miui.securitycenter via Zygisk/LSPosed. It zeroes the
          * InterceptBaseFragment timer and, in its Full Automatic mode,
-         * also ticks the consent checkbox and presses OK. the same
+         * also ticks the consent checkbox and presses OK, the same
          * screens this seeding bypasses for the USB install flows, so
          * the two overlap and the card warns about it.
          */
