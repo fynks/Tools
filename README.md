@@ -45,7 +45,7 @@ It asks for no account, shows no ads, and has no analytics, tracking, or cloud s
 
 | | |
 | :--- | :--- |
-| **Platform** | Android 8.0+ (`minSdk 26`) · `targetSdk 36` |
+| **Platform** | Android 14+ (`minSdk 34`) · `targetSdk 36` |
 | **UI** | Jetpack Compose · edge-to-edge · predictive back |
 | **Storage** | On-device only · private app storage |
 | **Network** | Remote Markdown images, Markdown links, and saved-link metadata only |
@@ -67,7 +67,7 @@ One card per tool, in the same PaperCard style as Read and Links:
 
 - **Keyboard**: system chooser, plus a root flip between SwiftKey and Gboard. The chooser needs no permissions. A Quick Settings tile can be added on Android 13+.
 - **Private DNS**: switch for `private_dns_mode`, with a Quick Settings tile. Turning it off remembers the previous mode, so turning it back on restores automatic or your strict hostname provider. Needs root.
-- **Debugging**: USB debugging (`adb_enabled`), wireless debugging (`adb_wifi_enabled`, Android 11+), and HyperOS USB debugging security settings (`persist.security.adbinput`). Needs root.
+- **Debugging**: USB debugging (`adb_enabled`), wireless debugging (`adb_wifi_enabled`), and HyperOS USB debugging security settings (`persist.security.adbinput`). Needs root.
 - **Keep BT**: removes `bluetooth` from `airplane_mode_radios` so Bluetooth stays on when you enable airplane mode from the Quick Settings tile or power menu. It does not toggle airplane mode. Needs root.
 
 Misc checks for root once when opened (`su -c id`). With root, every switch works. Without it, protected switches stay disabled; the keyboard chooser and tile adding still work.
@@ -173,7 +173,7 @@ Set `TOOLS_KEYSTORE_FILE`, `TOOLS_KEYSTORE_PASSWORD`, `TOOLS_KEY_ALIAS`, and `TO
 | `core/ShareRouter.kt` | Document-or-link decision for shared text |
 | `data/DocumentStore.kt`, `data/LinkStore.kt` | Private storage: settings, recents, links |
 
-Pure Kotlin/Java, no native code. `minSdk 26`, `targetSdk 36`, edge-to-edge, predictive back. Parsing and file IO run off the main thread; single-link metadata fetches are capped at 2 concurrent, HTML-import batches fetch up to 6 at once. Release uses full R8 and resource shrinking.
+Pure Kotlin/Java, no native code. `minSdk 34`, `targetSdk 36`, edge-to-edge, predictive back. Parsing and file IO run off the main thread; single-link metadata fetches are capped at 2 concurrent, HTML-import batches fetch up to 6 at once. Release uses full R8 and resource shrinking.
 
 Opened files are copied into private storage: share grants are temporary, and recents must survive a reboot.
 

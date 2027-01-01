@@ -6,8 +6,14 @@ import androidx.core.content.edit
 import com.fynks.tools.core.AppSettings
 import com.fynks.tools.core.RecentEntry
 import com.fynks.tools.core.ThemeMode
-import org.json.JSONArray
-import org.json.JSONObject
+import com.fynks.tools.core.long
+import com.fynks.tools.core.text
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.put
 import java.io.File
 import java.security.MessageDigest
 
@@ -54,15 +60,14 @@ class DocumentStore(context: Context) {
     fun loadRecents(): List<RecentEntry> {
         val raw = prefs.getString(KEY_RECENTS, null) ?: return emptyList()
         return try {
-            val array = JSONArray(raw)
-            (0 until array.length()).mapNotNull { index ->
-                val obj = array.optJSONObject(index) ?: return@mapNotNull null
+            Json.parseToJsonElement(raw).jsonArray.mapNotNull { element ->
+                val obj: JsonObject = element as? JsonObject ?: return@mapNotNull null
                 RecentEntry(
-                    name = obj.optString("name", "Markdown file"),
-                    path = obj.optString("path"),
-                    originalUri = obj.optString("uri").takeIf { it.isNotEmpty() },
-                    sizeBytes = obj.optLong("size", 0L),
-                    lastOpened = obj.optLong("opened", 0L)
+                    name = obj.text("name").ifEmpty { "Markdown file" },
+                    path = obj.text("path"),
+                    originalUri = obj.text("uri").takeIf { it.isNotEmpty() },
+                    sizeBytes = obj.long("size"),
+                    lastOpened = obj.long("opened")
                 )
             }.filter { it.path.isNotEmpty() && File(it.path).isFile }
         } catch (_: Exception) {
@@ -102,16 +107,18 @@ class DocumentStore(context: Context) {
     }
 
     private fun saveRecents(recents: List<RecentEntry>) {
-        val array = JSONArray()
-        recents.forEach { entry ->
-            array.put(
-                JSONObject()
-                    .put("name", entry.name)
-                    .put("path", entry.path)
-                    .put("uri", entry.originalUri ?: "")
-                    .put("size", entry.sizeBytes)
-                    .put("opened", entry.lastOpened)
-            )
+        val array = buildJsonArray {
+            recents.forEach { entry ->
+                add(
+                    buildJsonObject {
+                        put("name", entry.name)
+                        put("path", entry.path)
+                        put("uri", entry.originalUri ?: "")
+                        put("size", entry.sizeBytes)
+                        put("opened", entry.lastOpened)
+                    }
+                )
+            }
         }
         prefs.edit { putString(KEY_RECENTS, array.toString()) }
     }

@@ -51,8 +51,6 @@ data class MiscUiState(
     val usbDebugging: Boolean = false,
     val wirelessDebugging: Boolean = false,
     val usbDebuggingSecurity: Boolean = false,
-    val wirelessDebuggingSupported: Boolean =
-        Build.VERSION.SDK_INT >= DebuggingConfig.WIRELESS_DEBUGGING_MIN_API,
     val hyperOs: Boolean = DebuggingConfig.isHyperOs(
         Build.MANUFACTURER, Build.BRAND, Build.FINGERPRINT
     ),
@@ -218,7 +216,6 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
         setGlobalDebugging(DebuggingConfig.KEY_USB_DEBUGGING, enabled, R.string.usb_debugging)
 
     fun setWirelessDebugging(enabled: Boolean) {
-        if (!_uiState.value.wirelessDebuggingSupported) return
         setGlobalDebugging(
             DebuggingConfig.KEY_WIRELESS_DEBUGGING, enabled, R.string.wireless_debugging
         )
@@ -346,8 +343,6 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 false
             },
-            wirelessDebuggingSupported =
-                Build.VERSION.SDK_INT >= DebuggingConfig.WIRELESS_DEBUGGING_MIN_API,
             hyperOs = hyperOs,
             keepBluetooth = keepBluetooth.readKept()
         )

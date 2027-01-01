@@ -3,7 +3,6 @@ package com.fynks.tools.data
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.OpenableColumns
 import com.fynks.tools.core.HtmlLinkExtractor
 import com.fynks.tools.core.LinkCanonicalizer
@@ -106,19 +105,10 @@ class HtmlLinkImporter(context: Context) {
  */
 object HtmlShareIntents {
 
-    @Suppress("DEPRECATION")
     fun streamUris(intent: Intent): List<Uri> {
-        val list = if (Build.VERSION.SDK_INT >= 33) {
-            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
-        } else {
-            intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
-        }
+        val list = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
         if (!list.isNullOrEmpty()) return list
-        val single = if (Build.VERSION.SDK_INT >= 33) {
-            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-        } else {
-            intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
-        }
+        val single = intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
         if (single != null) return listOf(single)
         intent.data?.let { return listOf(it) }
         val clip = intent.clipData

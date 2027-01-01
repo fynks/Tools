@@ -3,16 +3,18 @@ package com.fynks.tools.keyboard
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.drawable.Icon
-import android.os.Handler
-import android.os.Looper
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.widget.Toast
 import com.fynks.tools.R
 import com.fynks.tools.core.ImeIds
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Quick Settings tile that flips between this device's two keyboards in one
@@ -30,7 +32,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class PickerTileService : TileService() {
 
-    private val main = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var flipJob: Job? = null
 
     override fun onStartListening() {
         super.onStartListening()
@@ -39,22 +42,24 @@ class PickerTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        if (!FLIPPING.compareAndSet(false, true)) return
-        WORKER.execute {
-            val result = try {
-                KeyboardFlip(this).flip()
-            } finally {
-                FLIPPING.set(false)
+        if (flipJob?.isActive == true) return
+        flipJob = scope.launch {
+            // The su call blocks, so the flip runs off the main thread.
+            val result = withContext(Dispatchers.IO) {
+                runCatching { KeyboardFlip(this@PickerTileService).flip() }.getOrNull()
             }
-            main.post {
-                if (result == KeyboardFlip.Result.SWITCHED) {
-                    refreshTile()
-                } else {
-                    Toast.makeText(this, R.string.tile_fallback_toast, Toast.LENGTH_SHORT).show()
-                    openChooser()
-                }
+            if (result == KeyboardFlip.Result.SWITCHED) {
+                refreshTile()
+            } else {
+                Toast.makeText(this@PickerTileService, R.string.tile_fallback_toast, Toast.LENGTH_SHORT).show()
+                openChooser()
             }
         }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
     }
 
     private fun refreshTile() {
@@ -65,39 +70,23 @@ class PickerTileService : TileService() {
         tile.icon = Icon.createWithResource(this, R.drawable.ic_tile_keyboard)
         tile.state = if (ImeIds.SWIFTKEY_ID == current) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         val other = ImeIds.otherLabel(current)
-        // setStateDescription is API 30+; the tile label above still
-        // communicates the current keyboard on older releases.
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            tile.stateDescription = if (other == null) {
-                getString(R.string.tile_state_open_chooser)
-            } else {
-                getString(R.string.tile_state_switch_to, other)
-            }
+        tile.stateDescription = if (other == null) {
+            getString(R.string.tile_state_open_chooser)
+        } else {
+            getString(R.string.tile_state_switch_to, other)
         }
         tile.updateTile()
     }
 
-    // The pre-API-34 branch uses the Intent overload deprecated in API 34;
-    // that is the only overload available below 34, hence the suppression.
-    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
     private fun openChooser() {
-        if (android.os.Build.VERSION.SDK_INT >= 34) {
-            // The Intent overload of startActivityAndCollapse is deprecated as of API 34.
-            val openPicker = PendingIntent.getActivity(
-                this,
-                0,
-                Intent(this, PickerActivity::class.java),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-            startActivityAndCollapse(openPicker)
-        } else {
-            @Suppress("DEPRECATION")
-            startActivityAndCollapse(Intent(this, PickerActivity::class.java))
-        }
-    }
-
-    private companion object {
-        val WORKER: ExecutorService = Executors.newSingleThreadExecutor()
-        val FLIPPING = AtomicBoolean(false)
+        // The Intent overload of startActivityAndCollapse is deprecated as of
+        // API 34; minSdk is 34, so the PendingIntent form is always available.
+        val openPicker = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, PickerActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        startActivityAndCollapse(openPicker)
     }
 }

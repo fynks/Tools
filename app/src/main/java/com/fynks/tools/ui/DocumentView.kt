@@ -3,9 +3,6 @@ package com.fynks.tools.ui
 import androidx.compose.ui.res.stringResource
 import com.fynks.tools.R
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,6 +63,7 @@ import com.fynks.tools.core.Inline
 import com.fynks.tools.core.ListItemData
 import com.fynks.tools.core.containsImage
 import com.fynks.tools.core.plainText
+import com.fynks.tools.core.copyPlainText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -556,7 +554,7 @@ private fun CodeBlockView(
             }
             IconButton(
                 onClick = {
-                    copyPlainText(context, text, "Code")
+                    context.copyPlainText(text, "Code")
                     copied = true
                     scope.launch {
                         delay(1_400)
@@ -593,11 +591,6 @@ private fun CodeBlockView(
             }
         }
     }
-}
-
-internal fun copyPlainText(context: Context, text: String, label: String) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-    clipboard?.setPrimaryClip(ClipData.newPlainText(label, text))
 }
 
 private val CODE_REGEX = Regex(

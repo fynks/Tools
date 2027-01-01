@@ -4,7 +4,6 @@ import androidx.core.net.toUri
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.compose.runtime.Immutable
@@ -384,23 +383,11 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
 
     // ----------------------------------------------------------------- intents
 
-    @Suppress("DEPRECATION")
-    private fun streamExtra(intent: Intent): Uri? {
-        return if (Build.VERSION.SDK_INT >= 33) {
-            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-        } else {
-            intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
-        }
-    }
+    private fun streamExtra(intent: Intent): Uri? =
+        intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
 
-    @Suppress("DEPRECATION")
-    private fun streamListExtra(intent: Intent): List<Uri>? {
-        return if (Build.VERSION.SDK_INT >= 33) {
-            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
-        } else {
-            intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
-        }
-    }
+    private fun streamListExtra(intent: Intent): List<Uri>? =
+        intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
 
     private fun clipDataUri(intent: Intent): Uri? {
         val clip = intent.clipData ?: return null

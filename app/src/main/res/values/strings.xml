@@ -154,7 +154,6 @@
     <string name="misc_failed">Couldn\'t change %1$s.</string>
     <string name="usb_debugging">USB debugging</string>
     <string name="wireless_debugging">Wireless debugging</string>
-    <string name="wireless_debugging_requires_android11">Needs Android 11 or newer</string>
     <string name="usb_debugging_security">USB debugging (security settings)</string>
     <string name="hyperos_only">HyperOS only</string>
     <string name="debugging_root_note">Needs root.</string>

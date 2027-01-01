@@ -37,8 +37,7 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Tools.Splash"
-        android:usesCleartextTraffic="true"
-        tools:targetApi="33">
+        android:usesCleartextTraffic="true">
 
         <!--
           The visible app: launcher, "open with Tools" from a file manager,

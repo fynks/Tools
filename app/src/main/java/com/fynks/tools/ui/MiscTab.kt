@@ -8,7 +8,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
-import android.os.Build
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -261,26 +260,24 @@ fun MiscTab(
                             modifier = Modifier.padding(bottom = 12.dp),
                             style = MaterialTheme.typography.labelMedium.copy(color = palette.secondary)
                         )
-                        if (Build.VERSION.SDK_INT >= 33) {
-                            OutlinedButton(
-                                onClick = {
-                                    requestAddTile(
-                                        context, PickerTileService::class.java,
-                                        R.string.tile_label, R.drawable.ic_tile_keyboard, showMessage
-                                    )
-                                },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = ToolsDimens.secondaryButtonHeight),
-                                shape = ToolsDimens.buttonShape,
-                                border = BorderStroke(1.dp, palette.outline),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = palette.onBackground
+                        OutlinedButton(
+                            onClick = {
+                                requestAddTile(
+                                    context, PickerTileService::class.java,
+                                    R.string.tile_label, R.drawable.ic_tile_keyboard, showMessage
                                 )
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.keyboard_add_tile),
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-                                )
-                            }
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = ToolsDimens.secondaryButtonHeight),
+                            shape = ToolsDimens.buttonShape,
+                            border = BorderStroke(1.dp, palette.outline),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = palette.onBackground
+                            )
+                        ) {
+                            Text(
+                                text = stringResource(R.string.keyboard_add_tile),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                            )
                         }
                     }
                 }
@@ -345,26 +342,24 @@ fun MiscTab(
                             modifier = Modifier.padding(bottom = 12.dp),
                             style = MaterialTheme.typography.labelMedium.copy(color = palette.secondary)
                         )
-                        if (Build.VERSION.SDK_INT >= 33) {
-                            OutlinedButton(
-                                onClick = {
-                                    requestAddTile(
-                                        context, PrivateDnsTileService::class.java,
-                                        R.string.tile_private_dns_label, R.drawable.ic_tile_private_dns, showMessage
-                                    )
-                                },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = ToolsDimens.secondaryButtonHeight),
-                                shape = ToolsDimens.buttonShape,
-                                border = BorderStroke(1.dp, palette.outline),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = palette.onBackground
+                        OutlinedButton(
+                            onClick = {
+                                requestAddTile(
+                                    context, PrivateDnsTileService::class.java,
+                                    R.string.tile_private_dns_label, R.drawable.ic_tile_private_dns, showMessage
                                 )
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.private_dns_add_tile),
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-                                )
-                            }
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = ToolsDimens.secondaryButtonHeight),
+                            shape = ToolsDimens.buttonShape,
+                            border = BorderStroke(1.dp, palette.outline),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = palette.onBackground
+                            )
+                        ) {
+                            Text(
+                                text = stringResource(R.string.private_dns_add_tile),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                            )
                         }
                     }
                 }
@@ -399,12 +394,10 @@ fun MiscTab(
                             detail = when {
                                 state.debuggingBusyKey == DebuggingConfig.KEY_WIRELESS_DEBUGGING ->
                                     stringResource(R.string.misc_applying)
-                                !state.wirelessDebuggingSupported ->
-                                    stringResource(R.string.wireless_debugging_requires_android11)
                                 else -> stringResource(R.string.wireless_debugging_subtitle)
                             },
                             checked = state.wirelessDebugging,
-                            enabled = debuggingEnabled && state.wirelessDebuggingSupported,
+                            enabled = debuggingEnabled,
                             onCheckedChange = { viewModel.setWirelessDebugging(it) },
                             palette = palette
                         )
@@ -556,7 +549,6 @@ private fun requestAddTile(
     iconRes: Int,
     showMessage: (String) -> Unit
 ) {
-    if (Build.VERSION.SDK_INT < 33) return
     try {
         val statusBar = context.getSystemService(StatusBarManager::class.java) ?: return
         statusBar.requestAddTileService(

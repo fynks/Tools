@@ -4,8 +4,6 @@ import androidx.core.net.toUri
 import androidx.compose.ui.res.stringResource
 import com.fynks.tools.R
 
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -55,6 +53,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.fynks.tools.core.LoadedDocument
 import com.fynks.tools.core.containsQuery
+import com.fynks.tools.core.clipboardText
+import com.fynks.tools.core.copyPlainText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -208,12 +208,7 @@ fun ReaderTab(
     }
 
     fun pasteClipboardText() {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        val text = clipboard?.primaryClip
-            ?.takeIf { it.itemCount > 0 }
-            ?.getItemAt(0)
-            ?.coerceToText(context)
-            ?.toString()
+        val text = context.clipboardText()
         if (text.isNullOrBlank()) {
             showMessage(clipboardEmptyText)
         } else {
@@ -284,7 +279,7 @@ fun ReaderTab(
                         text = { Text(stringResource(R.string.menu_copy_markdown)) },
                         onClick = {
                             menuOpen = false
-                            copyPlainText(context, document.source, "Markdown")
+                            context.copyPlainText(document.source, "Markdown")
                             showMessage(markdownCopiedText)
                         }
                     )

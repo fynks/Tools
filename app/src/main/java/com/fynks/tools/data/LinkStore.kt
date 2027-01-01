@@ -7,8 +7,14 @@ import com.fynks.tools.core.LinkDraft
 import com.fynks.tools.core.LinkMetadata
 import com.fynks.tools.core.SaveResult
 import com.fynks.tools.core.SavedLink
-import org.json.JSONArray
-import org.json.JSONObject
+import com.fynks.tools.core.long
+import com.fynks.tools.core.text
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.put
 import java.util.UUID
 
 /** Result of [LinkStore.addAll]: what was written, skipped, or failed. */
@@ -171,23 +177,23 @@ class LinkStore(context: Context) {
     private fun readLinks(): Pair<List<SavedLink>, Boolean> {
         val raw = prefs.getString(KEY_LINKS, null) ?: return emptyList<SavedLink>() to false
         return try {
-            val array = JSONArray(raw)
-            (0 until array.length()).mapNotNull { index ->
-                val obj = array.optJSONObject(index) ?: return@mapNotNull null
-                val url = obj.optString("url").trim()
-                val canonical = obj.optString("canonical").ifBlank {
+            val links = Json.parseToJsonElement(raw).jsonArray.mapNotNull { element ->
+                val obj: JsonObject = element as? JsonObject ?: return@mapNotNull null
+                val url = obj.text("url").trim()
+                val canonical = obj.text("canonical").ifBlank {
                     LinkCanonicalizer.normalize(url) ?: ""
                 }
                 if (url.isEmpty() || canonical.isEmpty()) return@mapNotNull null
                 SavedLink(
-                    id = obj.optString("id").ifBlank { url.hashCode().toString() },
+                    id = obj.text("id").ifBlank { url.hashCode().toString() },
                     url = url,
-                    title = obj.optString("title").ifBlank { LinkCanonicalizer.titleFor(url) },
+                    title = obj.text("title").ifBlank { LinkCanonicalizer.titleFor(url) },
                     canonicalUrl = canonical,
-                    createdAt = obj.optLong("created", 0L),
-                    metadataFetchedAt = obj.optLong("metadataFetched", 0L)
+                    createdAt = obj.long("created"),
+                    metadataFetchedAt = obj.long("metadataFetched")
                 )
-            }.sortedByDescending { it.createdAt } to raw.contains("\"description\"")
+            }.sortedByDescending { it.createdAt }
+            links to raw.contains("\"description\"")
         } catch (_: Exception) {
             emptyList<SavedLink>() to false
         }
@@ -195,17 +201,19 @@ class LinkStore(context: Context) {
 
     private fun writeLinks(links: List<SavedLink>): Boolean {
         val ordered = links.sortedByDescending { it.createdAt }
-        val array = JSONArray()
-        ordered.forEach { link ->
-            array.put(
-                JSONObject()
-                    .put("id", link.id)
-                    .put("url", link.url)
-                    .put("title", link.title)
-                    .put("canonical", link.canonicalUrl)
-                    .put("created", link.createdAt)
-                    .put("metadataFetched", link.metadataFetchedAt)
-            )
+        val array = buildJsonArray {
+            ordered.forEach { link ->
+                add(
+                    buildJsonObject {
+                        put("id", link.id)
+                        put("url", link.url)
+                        put("title", link.title)
+                        put("canonical", link.canonicalUrl)
+                        put("created", link.createdAt)
+                        put("metadataFetched", link.metadataFetchedAt)
+                    }
+                )
+            }
         }
         val written = prefs.edit().putString(KEY_LINKS, array.toString()).commit()
         if (written) cachedLinks = ordered

@@ -2,7 +2,6 @@ package com.fynks.tools
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -151,13 +150,8 @@ class MainActivity : ComponentActivity() {
         startActivity(forward)
     }
 
-    @Suppress("DEPRECATION")
     private fun streamUri(intent: Intent): Uri? {
-        val fromExtra = if (Build.VERSION.SDK_INT >= 33) {
-            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-        } else {
-            intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
-        }
+        val fromExtra = intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
         if (fromExtra != null) return fromExtra
         val clip = intent.clipData ?: return null
         if (clip.itemCount <= 0) return null

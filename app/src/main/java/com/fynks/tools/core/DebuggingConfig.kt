@@ -29,9 +29,6 @@ object DebuggingConfig {
 
     const val PROP_USB_DEBUGGING_SECURITY = "persist.security.adbinput"
 
-    /** First Android version with the Wireless debugging switch (Android 11). */
-    const val WIRELESS_DEBUGGING_MIN_API = 30
-
     fun putCommand(key: String, enabled: Boolean): String =
         "settings put global $key ${if (enabled) 1 else 0}"
 

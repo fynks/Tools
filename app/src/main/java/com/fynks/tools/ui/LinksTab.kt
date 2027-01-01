@@ -4,8 +4,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import com.fynks.tools.R
 
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -71,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import com.fynks.tools.core.HtmlExporter
 import com.fynks.tools.core.LinkCanonicalizer
 import com.fynks.tools.core.SavedLink
+import com.fynks.tools.core.clipboardText
 
 /**
  * The Links tab: linked's library, search, add/delete flows, metadata cards
@@ -567,13 +566,7 @@ private fun AddLinkDialog(
             }
             TextButton(
                 onClick = {
-                    val clipboard =
-                        context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    val pasted = clipboard?.primaryClip
-                        ?.takeIf { it.itemCount > 0 }
-                        ?.getItemAt(0)
-                        ?.coerceToText(context)
-                        ?.toString()
+                    val pasted = context.clipboardText()
                     val text = pasted?.trim().orEmpty()
                     val candidate = LinkCanonicalizer.extractUrl(text)
                         ?: text.takeIf { it.isNotEmpty() && !it.any { ch -> ch.isWhitespace() } }
