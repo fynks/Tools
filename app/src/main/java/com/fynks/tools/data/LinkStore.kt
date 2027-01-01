@@ -1,14 +1,17 @@
 package com.fynks.tools.data
 
-import android.annotation.SuppressLint
 import android.content.Context
+import androidx.room.withTransaction
 import com.fynks.tools.core.LinkCanonicalizer
 import com.fynks.tools.core.LinkDraft
 import com.fynks.tools.core.LinkMetadata
 import com.fynks.tools.core.SaveResult
 import com.fynks.tools.core.SavedLink
-import org.json.JSONArray
-import org.json.JSONObject
+import com.fynks.tools.data.db.LinkDao
+import com.fynks.tools.data.db.ToolsDatabase
+import com.fynks.tools.data.db.toEntity
+import com.fynks.tools.data.db.toModel
+import kotlinx.coroutines.CancellationException
 import java.util.UUID
 
 /** Result of [LinkStore.addAll]: what was written, skipped, or failed. */
@@ -20,105 +23,131 @@ data class BatchAddOutcome(
 )
 
 /**
- * Small on-device store. The list is intentionally kept in SharedPreferences:
- * linked has no account, database migrations or background sync to maintain.
- * The parsed list is cached in memory because one ViewModel owns this store.
- * All public methods are synchronized and called from the IO dispatcher.
+ * The saved-link library, in Room. Every operation is a suspend function
+ * that runs its reads and writes in one transaction, so the duplicate check
+ * and the insert cannot interleave with another writer. Failures come back as
+ * a result value, never as an exception into the UI.
  */
-@SuppressLint("ApplySharedPref")
-class LinkStore(context: Context) {
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    private var cachedLinks: List<SavedLink>? = null
+class LinkStore private constructor(context: Context) {
 
-    @Synchronized
-    fun all(): List<SavedLink> = cachedLinks ?: readLinks().also { cachedLinks = it }
+    private val appContext = context.applicationContext
+    private val db = ToolsDatabase.get(appContext)
+    private val dao: LinkDao = db.linkDao()
 
-    @Synchronized
-    fun add(draft: LinkDraft): SaveResult {
+    suspend fun all(): List<SavedLink> {
+        return dao.all().map { it.toModel() }
+    }
+
+    suspend fun add(draft: LinkDraft): SaveResult {
         val canonical = LinkCanonicalizer.normalize(draft.url) ?: return SaveResult.INVALID
-        val current = all()
-        if (current.any { it.canonicalUrl == canonical }) return SaveResult.DUPLICATE
-
-        val title = draft.title.trim().ifBlank { LinkCanonicalizer.titleFor(draft.url) }.take(120)
-        val saved = SavedLink(
-            id = UUID.randomUUID().toString(),
-            url = draft.url.trim(),
-            title = title,
-            canonicalUrl = canonical,
-            createdAt = System.currentTimeMillis()
-        )
-        return if (writeLinks(listOf(saved) + current)) SaveResult.SAVED else SaveResult.ERROR
+        val link = newLink(draft, canonical, System.currentTimeMillis())
+        return attempt(SaveResult.ERROR) {
+            db.withTransaction {
+                if (dao.countClashing(link.id, canonical) > 0) {
+                    SaveResult.DUPLICATE
+                } else if (dao.insertIgnoring(listOf(link.toEntity()))[0] == -1L) {
+                    SaveResult.DUPLICATE
+                } else {
+                    SaveResult.SAVED
+                }
+            }
+        }
     }
 
     /**
-     * Saves many drafts (an HTML import) in one write. Duplicates — against
-     * the library and within the batch itself — and invalid URLs are counted
-     * and skipped. The batch shares one timestamp, so file order is the
-     * order shown at the top of the library.
+     * Saves many drafts (an HTML import) in one transaction. Duplicates, both
+     * against the library and within the batch itself, and invalid URLs are
+     * counted and skipped. The batch shares one timestamp, so the order of
+     * the file is the order shown at the top of the library.
      */
-    @Synchronized
-    fun addAll(drafts: List<LinkDraft>): BatchAddOutcome {
+    suspend fun addAll(drafts: List<LinkDraft>): BatchAddOutcome {
         if (drafts.isEmpty()) return BatchAddOutcome(emptyList(), duplicates = 0, invalid = 0)
-        val current = all()
-        val known = current.mapTo(HashSet()) { it.canonicalUrl }
         val now = System.currentTimeMillis()
-        val fresh = mutableListOf<SavedLink>()
-        var duplicates = 0
-        var invalid = 0
-        drafts.forEach { draft ->
-            val canonical = LinkCanonicalizer.normalize(draft.url)
-            if (canonical == null) {
-                invalid++
-                return@forEach
+        return attempt(BatchAddOutcome(emptyList(), 0, 0, failed = true)) {
+            db.withTransaction {
+                val known = dao.canonicalUrls().toHashSet()
+                val fresh = mutableListOf<SavedLink>()
+                var duplicates = 0
+                var invalid = 0
+                drafts.forEach { draft ->
+                    val canonical = LinkCanonicalizer.normalize(draft.url)
+                    if (canonical == null) {
+                        invalid++
+                        return@forEach
+                    }
+                    if (!known.add(canonical)) {
+                        duplicates++
+                        return@forEach
+                    }
+                    fresh += newLink(draft, canonical, now)
+                }
+                if (fresh.isNotEmpty()) {
+                    dao.insertIgnoring(fresh.map { it.toEntity() })
+                }
+                BatchAddOutcome(fresh, duplicates, invalid)
             }
-            if (!known.add(canonical)) {
-                duplicates++
-                return@forEach
-            }
-            val title = draft.title.trim().ifBlank { LinkCanonicalizer.titleFor(draft.url) }.take(120)
-            fresh += SavedLink(
-                id = UUID.randomUUID().toString(),
-                url = draft.url.trim(),
-                title = title,
-                canonicalUrl = canonical,
-                createdAt = now
-            )
-        }
-        if (fresh.isEmpty()) return BatchAddOutcome(emptyList(), duplicates, invalid)
-        return if (writeLinks(fresh + current)) {
-            BatchAddOutcome(fresh, duplicates, invalid)
-        } else {
-            BatchAddOutcome(emptyList(), duplicates, invalid, failed = true)
         }
     }
 
     /** Saves metadata only if the link still exists. Existing custom titles are preserved. */
-    @Synchronized
-    fun updateMetadata(id: String, metadata: LinkMetadata): Boolean {
-        val current = all()
-        val index = current.indexOfFirst { it.id == id }
-        if (index < 0) return false
-        val updatedLinks = current.toMutableList()
-            .apply { set(index, withMetadata(current[index], metadata)) }
-        return writeLinks(updatedLinks)
+    suspend fun updateMetadata(id: String, metadata: LinkMetadata): Boolean {
+        return attempt(false) {
+            db.withTransaction {
+                val row = dao.byId(id)?.toModel() ?: return@withTransaction false
+                dao.update(withMetadata(row, metadata).toEntity()) > 0
+            }
+        }
     }
 
-    /**
-     * Applies many metadata results (one HTML import) with a single write,
-     * instead of rewriting the whole library JSON once per fetched page.
-     */
-    @Synchronized
-    fun updateMetadataBatch(updates: List<Pair<String, LinkMetadata>>): Boolean {
+    /** Applies many metadata results (one HTML import) in a single transaction. */
+    suspend fun updateMetadataBatch(updates: List<Pair<String, LinkMetadata>>): Boolean {
         if (updates.isEmpty()) return false
-        val current = all()
-        val byId = updates.toMap()
-        var changed = false
-        val updatedLinks = current.map { link ->
-            val metadata = byId[link.id] ?: return@map link
-            changed = true
-            withMetadata(link, metadata)
+        return attempt(false) {
+            db.withTransaction {
+                var changed = false
+                updates.forEach { (id, metadata) ->
+                    val row = dao.byId(id)?.toModel() ?: return@forEach
+                    dao.update(withMetadata(row, metadata).toEntity())
+                    changed = true
+                }
+                changed
+            }
         }
-        return changed && writeLinks(updatedLinks)
+    }
+
+    suspend fun remove(id: String): Boolean {
+        return attempt(false) { dao.delete(id) > 0 }
+    }
+
+    /** Restores a recently deleted link without replacing a newer duplicate. */
+    suspend fun restore(link: SavedLink): Boolean {
+        return attempt(false) {
+            db.withTransaction {
+                if (dao.countClashing(link.id, link.canonicalUrl) > 0) {
+                    false
+                } else {
+                    dao.insertIgnoring(listOf(link.toEntity()))[0] != -1L
+                }
+            }
+        }
+    }
+
+    suspend fun clear(): Boolean {
+        return attempt(false) {
+            dao.clear()
+            true
+        }
+    }
+
+    private fun newLink(draft: LinkDraft, canonical: String, createdAt: Long): SavedLink {
+        val title = draft.title.trim().ifBlank { LinkCanonicalizer.titleFor(draft.url) }.take(120)
+        return SavedLink(
+            id = UUID.randomUUID().toString(),
+            url = draft.url.trim(),
+            title = title,
+            canonicalUrl = canonical,
+            createdAt = createdAt
+        )
     }
 
     private fun withMetadata(link: SavedLink, metadata: LinkMetadata): SavedLink {
@@ -129,93 +158,31 @@ class LinkStore(context: Context) {
             } else {
                 link.title
             },
-            description = metadata.description?.takeUnless { it.isBlank() }?.take(300) ?: link.description,
             metadataFetchedAt = System.currentTimeMillis()
         )
     }
 
-    @Synchronized
-    fun remove(id: String): Boolean {
-        val current = all()
-        val updated = current.filterNot { it.id == id }
-        return if (updated.size == current.size) false else writeLinks(updated)
-    }
-
-    /** Restores a recently deleted link without replacing a newer duplicate. */
-    @Synchronized
-    fun restore(link: SavedLink): Boolean {
-        val current = all()
-        if (current.any { it.id == link.id || it.canonicalUrl == link.canonicalUrl }) return false
-        return writeLinks(listOf(link) + current)
-    }
-
-    @Synchronized
-    fun clear(): Boolean {
-        val cleared = prefs.edit().remove(KEY_LINKS).commit()
-        if (cleared) cachedLinks = emptyList()
-        return cleared
-    }
-
-    private fun readLinks(): List<SavedLink> {
-        val raw = prefs.getString(KEY_LINKS, null) ?: return emptyList()
-        return try {
-            val array = JSONArray(raw)
-            (0 until array.length()).mapNotNull { index ->
-                val obj = array.optJSONObject(index) ?: return@mapNotNull null
-                val url = obj.optString("url").trim()
-                val canonical = obj.optString("canonical").ifBlank {
-                    LinkCanonicalizer.normalize(url) ?: ""
-                }
-                if (url.isEmpty() || canonical.isEmpty()) return@mapNotNull null
-                SavedLink(
-                    id = obj.optString("id").ifBlank { url.hashCode().toString() },
-                    url = url,
-                    title = obj.optString("title").ifBlank { LinkCanonicalizer.titleFor(url) },
-                    canonicalUrl = canonical,
-                    createdAt = obj.optLong("created", 0L),
-                    description = obj.optString("description"),
-                    metadataFetchedAt = obj.optLong("metadataFetched", 0L)
-                )
-            }.sortedByDescending { it.createdAt }
+    /** Runs [block], returning [failure] on a database error instead of throwing. */
+    private suspend fun <T> attempt(failure: T, block: suspend () -> T): T =
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
-            emptyList()
+            failure
         }
-    }
-
-    private fun writeLinks(links: List<SavedLink>): Boolean {
-        val ordered = links.sortedByDescending { it.createdAt }
-        val array = JSONArray()
-        ordered.forEach { link ->
-            array.put(
-                JSONObject()
-                    .put("id", link.id)
-                    .put("url", link.url)
-                    .put("title", link.title)
-                    .put("canonical", link.canonicalUrl)
-                    .put("created", link.createdAt)
-                    .put("description", link.description)
-                    .put("metadataFetched", link.metadataFetchedAt)
-            )
-        }
-        val written = prefs.edit().putString(KEY_LINKS, array.toString()).commit()
-        if (written) cachedLinks = ordered
-        return written
-    }
 
     companion object {
-        private const val PREFS_NAME = "tools_links"
-        private const val KEY_LINKS = "links"
-
         @Volatile
         private var shared: LinkStore? = null
 
         /**
-         * One store per process. Background shares and the UI must share the
-         * in-memory cache, otherwise one would see a stale link list.
+         * One store per process, so the UI and background saves share the
+         * same database handle.
          */
         fun getInstance(context: Context): LinkStore =
             shared ?: synchronized(this) {
-                shared ?: LinkStore(context.applicationContext).also { shared = it }
+                shared ?: LinkStore(context).also { shared = it }
             }
     }
 }

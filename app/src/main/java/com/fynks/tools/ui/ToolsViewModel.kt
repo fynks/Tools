@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class ToolsTab(@androidx.annotation.StringRes val labelRes: Int, val icon: AppIconKind) {
     LINKS(R.string.tab_links, AppIconKind.LINK),
     READ(R.string.tab_read, AppIconKind.DOCUMENT),
-    KEYBOARD(R.string.tab_keyboard, AppIconKind.KEYBOARD)
+    MISC(R.string.tab_misc, AppIconKind.MISC)
 }
 
 /**
@@ -28,9 +28,13 @@ class ToolsViewModel : ViewModel() {
         _tab.value = tab
     }
 
-    /** Deep-link tab name (links|read|keyboard); unknown names land on Links. */
+    /**
+     * Deep-link tab name (links|read|misc); unknown names land on Links.
+     * "keyboard" is kept as a legacy alias for Misc, the tab it grew into,
+     * so intents and shortcuts minted before the rename keep working.
+     */
     fun openTabByName(name: String?) {
         _tab.value = ToolsTab.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
-            ?: ToolsTab.LINKS
+            ?: if (name?.equals("keyboard", ignoreCase = true) == true) ToolsTab.MISC else ToolsTab.LINKS
     }
 }

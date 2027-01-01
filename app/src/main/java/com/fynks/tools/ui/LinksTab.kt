@@ -4,8 +4,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import com.fynks.tools.R
 
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -60,14 +58,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.fynks.tools.core.HtmlExporter
 import com.fynks.tools.core.LinkCanonicalizer
 import com.fynks.tools.core.SavedLink
@@ -75,14 +71,12 @@ import com.fynks.tools.core.SavedLink
 /**
  * The Links tab: linked's library, search, add/delete flows, metadata cards
  * and HTML export, drawn in Md's visual language (warm paper, hairline
- * rules, serif headlines). Cards show only title, description, and the link
- * URL.
+ * rules, serif headlines). Cards show only the title and the link URL.
  */
 @Composable
 fun LinksTab(
     viewModel: LinksViewModel,
     state: LinksUiState,
-    onSettings: () -> Unit,
     showMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -119,7 +113,6 @@ fun LinksTab(
 
     Column(modifier = modifier.fillMaxSize().background(palette.background)) {
         BrandTopBar(
-            onSettings = onSettings,
             trailingActions = {
                 IconButton(onClick = { viewModel.setSearchVisible(!state.searchVisible) }) {
                     AppIcon(
@@ -413,15 +406,6 @@ private fun LinkCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (link.description.isNotBlank()) {
-                    Text(
-                        text = link.description,
-                        modifier = Modifier.padding(top = 3.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
                 Text(
                     text = host.ifBlank { link.url },
                     modifier = Modifier.padding(top = 4.dp),
@@ -573,30 +557,6 @@ private fun AddLinkDialog(
                     text = stringResource(R.string.invalid_link),
                     modifier = Modifier.padding(top = 8.dp),
                     style = MaterialTheme.typography.bodySmall.copy(color = palette.error)
-                )
-            }
-            TextButton(
-                onClick = {
-                    val clipboard =
-                        context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    val pasted = clipboard?.primaryClip
-                        ?.takeIf { it.itemCount > 0 }
-                        ?.getItemAt(0)
-                        ?.coerceToText(context)
-                        ?.toString()
-                    val text = pasted?.trim().orEmpty()
-                    val candidate = LinkCanonicalizer.extractUrl(text)
-                        ?: text.takeIf { it.isNotEmpty() && !it.any { ch -> ch.isWhitespace() } }
-                    if (candidate != null) {
-                        url = candidate
-                        showError = false
-                    }
-                },
-                modifier = Modifier.padding(top = 2.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.paste),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium, color = palette.onBackground)
                 )
             }
             OutlinedTextField(

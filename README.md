@@ -10,7 +10,7 @@
 
 **One Android app, three tools. No account, nothing leaves the device.**
 
-<sub>Read Markdown, save links, and switch keyboards — privately, from one calm place.</sub>
+<sub>Read Markdown, save links, and control a few system switches locally.</sub>
 
 [![Download APK](https://img.shields.io/github/v/release/fynks/Tools?style=for-the-badge&logo=github&logoColor=white&label=Download%20APK&color=blue)](https://github.com/fynks/Tools/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/fynks/Tools/build.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=build)](https://github.com/fynks/Tools/actions/workflows/build.yml)
@@ -36,8 +36,8 @@ Tools combines three focused utilities into one lightweight Android app:
 | Tool | What it does |
 | :--- | :--- |
 | **Read** | Opens local `.md` files, shared Markdown, and pasted text in a quiet, serif reading view. |
-| **Links** | Saves shared or manually added links, imports links from HTML files, fetches titles and descriptions in the background, and makes them searchable. |
-| **Keyboard** | Opens Android's keyboard chooser in one tap — from the app or a Quick Settings tile — with optional root switching between SwiftKey and Gboard. |
+| **Links** | Saves shared or manually added links, imports links from HTML files, fetches each page's title in the background, and makes them searchable. |
+| **Misc** | Keyboard chooser, Private DNS, debugging switches, and Keep BT. Root-gated where Android requires it. |
 
 It asks for no account, shows no ads, and has no analytics, tracking, or cloud sync.
 
@@ -45,7 +45,7 @@ It asks for no account, shows no ads, and has no analytics, tracking, or cloud s
 
 | | |
 | :--- | :--- |
-| **Platform** | Android 8.0+ (`minSdk 26`) · `targetSdk 36` |
+| **Platform** | Android 14+ (`minSdk 34`) · `targetSdk 36` |
 | **UI** | Jetpack Compose · edge-to-edge · predictive back |
 | **Storage** | On-device only · private app storage |
 | **Network** | Remote Markdown images, Markdown links, and saved-link metadata only |
@@ -59,13 +59,18 @@ A Markdown reader built on Md. Open or share local `.md` files, or paste text st
 
 ### Links
 
-A link saver built on linked. Shared links are kept here while title and description are fetched in the background. Search, manual add, duplicate detection, undoable delete, HTML import/export, and sharing an HTML file to bulk-save its links are included.
+A link saver built on linked. Links store a title and a URL, nothing more. Shared links get their title fetched in the background. Includes search, manual add, duplicate detection, undoable delete, and HTML import/export.
 
-### Keyboard
+### Misc
 
-The keyboard chooser from HyperOS-Keyboard-Picker, one tap away from the Keyboard tab or Quick Settings tile. With root, it flips directly between SwiftKey and Gboard. Without root, it opens the system chooser.
+One card per tool, in the same PaperCard style as Read and Links:
 
-The design language comes from Md: warm paper, serif reading text, hand-drawn icons, one visible activity, ViewModels, no navigation library, and no WebView.
+- **Keyboard**: system chooser, plus a root flip between SwiftKey and Gboard. The chooser needs no permissions. A Quick Settings tile can be added on Android 14+.
+- **Private DNS**: switch for `private_dns_mode`, with a Quick Settings tile. Turning it off remembers the previous mode, so turning it back on restores automatic or your strict hostname provider. Needs root.
+- **Debugging**: USB debugging (`adb_enabled`), wireless debugging (`adb_wifi_enabled`), and HyperOS USB debugging security settings (`persist.security.adbinput`). Needs root.
+- **Keep BT**: removes `bluetooth` from `airplane_mode_radios` so Bluetooth stays on when you enable airplane mode from the Quick Settings tile or power menu. It does not toggle airplane mode. Needs root.
+
+Misc checks for root once when opened (`su -c id`). With root, every switch works. Without it, protected switches stay disabled; the keyboard chooser and tile adding still work.
 
 ## Install
 
@@ -76,27 +81,27 @@ Release builds share one signing key, so new versions install straight over olde
 
 ## What a share does
 
-File shares always open in the reader — except HTML files (below). URLs always go to Links; the reader never fetches them. Plain text follows a small, tested router (`ShareRouter`, covered by `ShareRouterTest`):
+File shares open in the reader, except HTML files (below). URLs always go to Links; the reader never fetches them. Plain text follows a small router (`ShareRouter`):
 
 1. A single URL is saved as a link, even one ending in `.md`.
 2. Short text wrapped around a URL (`Title\nhttps://…`) is saved as a link.
 3. Everything else opens as a document.
 
 > [!NOTE]
-> Links are saved through the headless `ShareActivity` and the application-scoped `LinkSaver`. The activity finishes in `onCreate`, so **Tools' UI never opens** and the app you shared from stays in the foreground. A short toast confirms "Link saved" / "Already saved", and title/description are fetched in the background (at most two requests at once). Document shares are forwarded to `MainActivity` and open the reader.
+> Links are saved through the headless `ShareActivity` and the application-scoped `LinkSaver`. The activity finishes in `onCreate`, so **Tools' UI never opens** and the app you shared from stays in the foreground. A short toast confirms "Link saved" / "Already saved", and the page title is fetched in the background (at most two requests at once). Document shares are forwarded to `MainActivity` and open the reader.
 
 > [!IMPORTANT]
-> Sharing or opening an **HTML file** is the one share that asks first. Tools reads the file, counts its links, and shows a dialog: declining closes Tools and saves nothing; accepting stores the new links in Links (duplicates skipped) and fetches titles/descriptions for all of them in parallel (up to six at once). The same import is available from Link tools → **Import HTML** without leaving the Links tab.
+> Sharing or opening an **HTML file** is the one share that asks first. Tools reads the file, counts its links, and shows a dialog: declining closes Tools and saves nothing; accepting stores the new links in Links (duplicates skipped) and fetches titles for all of them in parallel (up to six at once). The same import is available from Link tools → **Import HTML** without leaving the Links tab.
 
 ## Features
 
 | Area | Highlights |
 | :--- | :--- |
 | **Markdown** | Headings, lists, tickable task lists, blockquotes, code blocks with copy button, tables, relative and `content://` images, https images, and links in browser tabs. |
-| **Reader controls** | Contents, in-document search, Read/Source switch, reading progress, share, copy Markdown, system/light/dark theme, and text size from 15–23sp. |
+| **Reader controls** | Contents, in-document search, Read/Source switch, reading progress, share, and copy Markdown. The app is dark only, with a fixed 18sp body text size. |
 | **Recents** | Keeps the last 15 opened files in private storage so they survive temporary share grants and reboots. |
-| **Links** | Save by sharing or by hand (URL + optional title), or import an HTML file (bookmark export, Tools export, saved page): new links are stored in one batch and their metadata fetched in parallel. Duplicates are caught by canonical URL ("Already saved"). Tap to open, long-press to delete, undo in the snackbar. Search by title, description, or URL. Export all links as one HTML file, or delete everything. |
-| **Keyboard** | Shows the current keyboard and both flip targets at a glance. "Open keyboard chooser" needs no permissions. Root flips run `ime set` and verify the setting changed; failures fall back to the chooser. The tile shows the current keyboard and what a tap switches to; long-press opens the chooser. Android 13+ can add the tile from the Keyboard tab. |
+| **Links** | Save by sharing or by hand (URL + optional title), or import an HTML file. Duplicates are caught by canonical URL. Search, tap to open, long-press to delete with undo. Export as one HTML file named with the current date and time (`tools-yyyy-MM-dd-HHmmss.html`), or delete everything. |
+| **Misc** | Keyboard chooser and root flip, Private DNS toggle, USB/wireless debugging, and Keep BT. Keep BT edits `airplane_mode_radios` once so airplane mode never turns Bluetooth off. Android 14+ can add the Keyboard and Private DNS tiles from Misc. |
 
 ## Build
 
@@ -113,8 +118,8 @@ Local release builds are unsigned unless signing is configured below.
 
 [`.github/workflows/build.yml`](.github/workflows/build.yml) runs on Ubuntu 26.04 with JDK 25:
 
-- **Every PR** runs tests, lint, and a signed release build in one Gradle invocation, verifies the APK, and uploads it as `Tools-apk`.
-- **A `v*` tag or manual `release_tag`** publishes a GitHub Release with the APK and checksums. No AAB is built — Tools is sideloaded, not Play-distributed. Releases require the signing secrets and fail fast without them. The version comes from the tag: `v1.2.3` → `1.2.3` / `1002004`.
+- **Every PR** runs tests, lint, and a signed release build, verifies the APK, and uploads it as `Tools-apk`.
+- **A `v*` tag or manual `release_tag`** publishes a GitHub Release with the APK and checksums. No AAB is built. Tools is sideloaded. Releases require the signing secrets and fail fast without them. The version comes from the tag or the manual input, normalized: `1.2.3`, `v1.2.3` and `1.2` all become versionName `1.2.3` / versionCode `1002004` under tag `v1.2.3` (a `-suffix` is kept in the versionName). That versionName is baked into the APK, so it is the version shown in the app's Settings sheet and on the system Settings → Apps → Tools page; each run's summary lists the resolved version. Malformed input fails the run before building instead of silently falling back to `1.0.0`.
 
 ### Release signing secrets (once)
 
@@ -159,29 +164,32 @@ Set `TOOLS_KEYSTORE_FILE`, `TOOLS_KEYSTORE_PASSWORD`, `TOOLS_KEY_ALIAS`, and `TO
 | `core/MarkdownConverter.kt`, `core/Model.kt` | CommonMark → block model |
 | `ui/LinksTab.kt`, `ui/LinksViewModel.kt` | linked library, dialogs, export |
 | `core/LinkCanonicalizer.kt`, `core/PageMetadata*.kt`, `core/HtmlExporter.kt`, `core/HtmlLinkExtractor.kt` | URL rules, metadata, HTML export/import |
-| `ui/KeyboardTab.kt`, `ui/KeyboardViewModel.kt` | Current keyboard, chooser, flip, tile request |
+| `ui/MiscTab.kt`, `ui/MiscViewModel.kt` | Misc cards: root status, keyboard, Private DNS, debugging, Keep BT |
 | `keyboard/PickerActivity.kt` | Chooser window; its timing/focus lifecycle is load-bearing, so read the comments |
-| `keyboard/PickerTileService.kt`, `keyboard/KeyboardFlip.kt` | Quick Settings tile; optional root flip |
+| `keyboard/PickerTileService.kt`, `keyboard/KeyboardFlip.kt` | Keyboard Quick Settings tile; optional root flip |
+| `misc/PrivateDnsTileService.kt`, `misc/PrivateDnsController.kt` | Private DNS tile; reads/writes `private_dns_mode` through root, verified |
+| `misc/RootShell.kt` | The one `su` runner every root tool shares |
+| `core/PrivateDnsConfig.kt`, `core/DebuggingConfig.kt`, `core/KeepBluetoothConfig.kt` | Toggle rules and shell commands for the root switches |
 | `core/ShareRouter.kt` | Document-or-link decision for shared text |
 | `data/DocumentStore.kt`, `data/LinkStore.kt` | Private storage: settings, recents, links |
 
-Pure Kotlin/Java, no native code. `minSdk 26`, `targetSdk 36`, edge-to-edge, predictive back. Parsing and file IO run off the main thread; single-link metadata fetches are capped at 2 concurrent, HTML-import batches fetch up to 6 at once. Release uses full R8 and resource shrinking.
+Pure Kotlin/Java, no native code. `minSdk 34`, `targetSdk 36`, edge-to-edge, predictive back. Parsing and file IO run off the main thread; single-link metadata fetches are capped at 2 concurrent, HTML-import batches fetch up to 6 at once. Release uses full R8 and resource shrinking.
 
 Opened files are copied into private storage: share grants are temporary, and recents must survive a reboot.
 
 ## Privacy
 
-No account, analytics, tracking, or backup (`allowBackup=false`; data-extraction rules exclude everything). Network use is limited to remote Markdown images, shared Markdown links, and metadata for saved links. Nothing else. Root, when granted, is used only for the keyboard flip.
+No account, analytics, tracking, or backup (`allowBackup=false`; data-extraction rules exclude everything). Network use is limited to remote Markdown images, shared Markdown links, and metadata for saved links. Nothing else. Root, when granted, is used only for the Misc switches that need it, and only when you flip them.
 
 ## License
 
-[MIT](LICENSE). The tile icon is the `keyboard` glyph from [Tabler Icons](https://tabler.io/icons) (MIT), as in HyperOS-Keyboard-Picker. Tools combines Md, linked, and HyperOS-Keyboard-Picker, all by the same author.
+[MIT](LICENSE). The keyboard tile icon is the `keyboard` glyph from [Tabler Icons](https://tabler.io/icons) (MIT), as in HyperOS-Keyboard-Picker; the Private DNS tile globe is drawn in the same style. Tools combines Md, linked, and HyperOS-Keyboard-Picker, all by the same author.
 
 ---
 
 <div align="center">
 
-**Made for quiet, local tools.**
+**Local tools only.**
 
 [Report an issue](https://github.com/fynks/Tools/issues) &middot;
 [Latest release](https://github.com/fynks/Tools/releases/latest) &middot;

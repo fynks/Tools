@@ -6,7 +6,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -35,7 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,14 +41,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
@@ -67,18 +60,16 @@ import kotlinx.coroutines.launch
 fun ToolsApp(
     readerViewModel: ReaderViewModel,
     linksViewModel: LinksViewModel,
-    keyboardViewModel: KeyboardViewModel,
+    miscViewModel: MiscViewModel,
     toolsViewModel: ToolsViewModel
 ) {
     val readerUi by readerViewModel.ui.collectAsStateWithLifecycle()
     val linksUi by linksViewModel.uiState.collectAsStateWithLifecycle()
-    val keyboardUi by keyboardViewModel.uiState.collectAsStateWithLifecycle()
+    val miscUi by miscViewModel.uiState.collectAsStateWithLifecycle()
     val tab by toolsViewModel.tab.collectAsStateWithLifecycle()
 
-    ToolsTheme(readerUi.settings.themeMode) {
+    ToolsTheme {
         val palette = LocalToolsPalette.current
-        var showSettings by remember { mutableStateOf(false) }
-        val openSettings: () -> Unit = remember { { showSettings = true } }
         val snackbarHostState = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
         val saveableStateHolder = rememberSaveableStateHolder()
@@ -142,19 +133,16 @@ fun ToolsApp(
                             ToolsTab.READ -> ReaderTab(
                                 viewModel = readerViewModel,
                                 ui = readerUi,
-                                onSettings = openSettings,
                                 showMessage = showMessage
                             )
                             ToolsTab.LINKS -> LinksTab(
                                 viewModel = linksViewModel,
                                 state = linksUi,
-                                onSettings = openSettings,
                                 showMessage = showMessage
                             )
-                            ToolsTab.KEYBOARD -> KeyboardTab(
-                                viewModel = keyboardViewModel,
-                                state = keyboardUi,
-                                onSettings = openSettings,
+                            ToolsTab.MISC -> MiscTab(
+                                viewModel = miscViewModel,
+                                state = miscUi,
                                 showMessage = showMessage
                             )
                         }
@@ -163,16 +151,6 @@ fun ToolsApp(
             }
         }
 
-        // One settings sheet for every tab. ModalBottomSheet handles its own
-        // back press, so the sheet animates away instead of popping abruptly.
-        if (showSettings) {
-            SettingsSheet(
-                settings = readerUi.settings,
-                onThemeMode = readerViewModel::setThemeMode,
-                onFontSize = readerViewModel::setFontSize,
-                onDismiss = { showSettings = false }
-            )
-        }
     }
 }
 

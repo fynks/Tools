@@ -26,7 +26,4 @@ object ImeIds {
     }
 
     fun otherLabel(currentId: String?): String? = labelFor(flip(currentId))
-
-    /** True when [installedIds] contains either flip target. */
-    fun isFlipTarget(id: String?): Boolean = labelFor(id) != null
 }

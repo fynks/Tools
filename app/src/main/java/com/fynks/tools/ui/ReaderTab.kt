@@ -4,10 +4,7 @@ import androidx.core.net.toUri
 import androidx.compose.ui.res.stringResource
 import com.fynks.tools.R
 
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,8 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,6 +50,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.fynks.tools.core.LoadedDocument
 import com.fynks.tools.core.containsQuery
+import com.fynks.tools.core.clipboardText
+import com.fynks.tools.core.copyPlainText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,7 +66,6 @@ import java.io.File
 fun ReaderTab(
     viewModel: ReaderViewModel,
     ui: ReaderViewModel.UiState,
-    onSettings: () -> Unit,
     showMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -208,12 +204,7 @@ fun ReaderTab(
     }
 
     fun pasteClipboardText() {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        val text = clipboard?.primaryClip
-            ?.takeIf { it.itemCount > 0 }
-            ?.getItemAt(0)
-            ?.coerceToText(context)
-            ?.toString()
+        val text = context.clipboardText()
         if (text.isNullOrBlank()) {
             showMessage(clipboardEmptyText)
         } else {
@@ -272,19 +263,12 @@ fun ReaderTab(
                             }
                         )
                     }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.settings)) },
-                        onClick = {
-                            menuOpen = false
-                            onSettings()
-                        }
-                    )
                     HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.menu_copy_markdown)) },
                         onClick = {
                             menuOpen = false
-                            copyPlainText(context, document.source, "Markdown")
+                            context.copyPlainText(document.source, "Markdown")
                             showMessage(markdownCopiedText)
                         }
                     )
@@ -335,7 +319,7 @@ fun ReaderTab(
                 }
             )
         } else {
-            BrandTopBar(onSettings = onSettings)
+            BrandTopBar()
         }
 
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -348,7 +332,6 @@ fun ReaderTab(
                     DocumentScreen(
                         document = document,
                         sourceMode = ui.sourceMode,
-                        fontSizeSp = ui.settings.fontSize,
                         query = query,
                         previewState = previewState,
                         sourceState = sourceState,
@@ -402,7 +385,6 @@ fun ReaderTab(
 private fun DocumentScreen(
     document: LoadedDocument,
     sourceMode: Boolean,
-    fontSizeSp: Int,
     query: String,
     previewState: LazyListState,
     sourceState: LazyListState,
@@ -414,7 +396,6 @@ private fun DocumentScreen(
         SourceView(
             source = document.source,
             listState = sourceState,
-            fontSizeSp = fontSizeSp,
             query = query,
             modifier = modifier
         )
@@ -479,7 +460,6 @@ private fun DocumentScreen(
                     ) {
                         BlockView(
                             block = block,
-                            fontSizeSp = fontSizeSp,
                             query = query,
                             onOpenLink = onOpenLink
                         )

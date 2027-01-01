@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -25,13 +24,13 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Hand-drawn line icons, in Md's style: one quiet visual language across the
- * reader, links and keyboard screens. Every glyph is built on the same 24dp
+ * reader, links and misc screens. Every glyph is built on the same 24dp
  * grid with matching optical margins, round caps and joins, and a single
  * stroke weight, so the set reads as one family at 13-24dp.
  */
 enum class AppIconKind {
-    SEARCH, CLOSE, BACK, MORE, SHARE, LIST, SLIDERS, DOCUMENT, COPY, CHECK,
-    CHEVRON_UP, CHEVRON_DOWN, ADD, DELETE, EXPORT, IMPORT, OPEN, LINK, KEYBOARD
+    SEARCH, CLOSE, BACK, MORE, SHARE, LIST, DOCUMENT, COPY, CHECK,
+    CHEVRON_UP, CHEVRON_DOWN, ADD, DELETE, EXPORT, IMPORT, OPEN, LINK, KEYBOARD, MISC
 }
 
 @Composable
@@ -122,16 +121,6 @@ fun AppIcon(
                 listOf(0.27f, 0.5f, 0.73f).forEach { y ->
                     dot(0.24f, y, 0.052f)
                     line(0.41f, y, 0.83f, y)
-                }
-            }
-            AppIconKind.SLIDERS -> {
-                val rows = listOf(0.3f to 0.6f, 0.5f to 0.42f, 0.7f to 0.5f)
-                val knobRadius = 0.06f
-                val gap = 0.135f
-                rows.forEach { (y, knobX) ->
-                    line(0.2f, y, knobX - gap, y)
-                    line(knobX + gap, y, 0.8f, y)
-                    ring(knobX, y, knobRadius)
                 }
             }
             AppIconKind.DOCUMENT -> {
@@ -241,6 +230,22 @@ fun AppIcon(
                 dot(0.25f, 0.5833f, 0.0417f)
                 dot(0.75f, 0.5833f, 0.0417f)
                 line(0.4167f, 0.5833f, 0.5833f, 0.5833f)
+            }
+            AppIconKind.MISC -> {
+                // Four small rounded squares: a grid of little tools,
+                // in the same stroke weight as every other glyph.
+                val corner = CornerRadius(0.0833f * s, 0.0833f * s)
+                val cell = Size(w * 0.30f, h * 0.30f)
+                listOf(0.19f to 0.19f, 0.51f to 0.19f, 0.19f to 0.51f, 0.51f to 0.51f)
+                    .forEach { (x, y) ->
+                        drawRoundRect(
+                            tint,
+                            topLeft = p(x, y),
+                            size = cell,
+                            cornerRadius = corner,
+                            style = outline
+                        )
+                    }
             }
         }
     }

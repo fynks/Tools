@@ -1,18 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Opaque on purpose: the system chooser attaches to this window and a
-     translucent or empty one is silently ignored. See PickerActivity. -->
+     translucent or empty one is silently ignored. See PickerActivity.
+     The panel is the Tools palette, so the short wait reads as part of the app. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/picker_window">
+    android:background="@color/paper">
 
-    <TextView
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:gravity="center"
-        android:padding="24dp"
-        android:text="@string/opening_picker"
-        android:textColor="@color/picker_text"
-        android:textSize="16sp" />
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="32dp"
+        android:paddingVertical="24dp">
+
+        <ImageView
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_tile_keyboard"
+            android:tint="@color/picker_accent" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/opening_picker"
+            android:textColor="@color/picker_text"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <ProgressBar
+            android:layout_width="160dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:indeterminate="true"
+            android:indeterminateTint="@color/picker_accent"
+            style="?android:attr/progressBarStyleHorizontal" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="@string/opening_picker_hint"
+            android:textColor="@color/picker_secondary"
+            android:textSize="14sp" />
+    </LinearLayout>
 </FrameLayout>

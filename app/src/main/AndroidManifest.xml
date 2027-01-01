@@ -30,15 +30,13 @@
         android:name=".ToolsApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Tools.Splash"
-        android:usesCleartextTraffic="true"
-        tools:targetApi="33">
+        android:usesCleartextTraffic="true">
 
         <!--
           The visible app: launcher, "open with Tools" from a file manager,
@@ -251,13 +249,27 @@
           root fills the whole window with an opaque colour, which is what
           the picker requires. noHistory/finishOnTaskLaunch would destroy
           the window mid-selection, so they are deliberately absent.
-          Long-pressing the Quick Settings tile opens the chooser here.
+          Only Tools itself starts it (the keyboard tile and the Misc tab),
+          so it is not exported.
         -->
         <activity
             android:name=".keyboard.PickerActivity"
             android:excludeFromRecents="true"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTop"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!--
+          Long-press target for every Tools Quick Settings tile. Android only
+          allows one QS_TILE_PREFERENCES activity per app, so this router reads
+          which tile was pressed and opens the right settings: Private DNS for
+          the DNS tile, the keyboard switcher for the keyboard tile. It shows
+          no UI and finishes immediately.
+        -->
+        <activity
+            android:name=".quicksettings.TilePreferencesActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
@@ -276,6 +288,23 @@
             android:exported="true"
             android:icon="@drawable/ic_tile_keyboard"
             android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!--
+            Private DNS Quick Settings tile, added from Misc. Tap toggles
+            Private DNS through PrivateDnsController; without root the
+            write fails and the tile says root is needed instead of
+            pretending it worked.
+        -->
+        <service
+            android:name=".misc.PrivateDnsTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_private_dns"
+            android:label="@string/tile_private_dns_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

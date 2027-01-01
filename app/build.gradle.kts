@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 // ---------------------------------------------------------------------------
@@ -51,9 +52,9 @@ android {
 
     defaultConfig {
         applicationId = "com.fynks.tools"
-        // Android 8+. Every HyperOS 2 / Android 15 device is far above this,
-        // and the higher floor keeps the APK small (no legacy-mode fallbacks).
-        minSdk = 26
+        // Android 14+. HyperOS 2 (Android 15) is the oldest target we test,
+        // and the higher floor removes every pre-14 code path.
+        minSdk = 34
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
@@ -95,8 +96,8 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     buildFeatures {
@@ -130,7 +131,7 @@ android {
 }
 
 // No kotlin {} block: AGP 9 built-in Kotlin derives the bytecode target
-// from compileOptions below (Java 17).
+// from compileOptions above (Java 21).
 
 dependencies {
     implementation(libs.androidx.core.ktx)
@@ -164,9 +165,14 @@ dependencies {
     implementation(libs.commonmark.ext.gfm.strikethrough)
     implementation(libs.commonmark.ext.task.list.items)
 
-    // Page metadata for saved links (titles/descriptions; images never fetched).
+    // Page titles for saved links (images are never fetched).
     implementation(libs.okhttp)
     implementation(libs.jsoup)
+
+    // Link library and recents live in Room.
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
+
 
     testImplementation(libs.junit)
 }
