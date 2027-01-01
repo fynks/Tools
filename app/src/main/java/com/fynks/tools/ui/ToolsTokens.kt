@@ -20,12 +20,6 @@ object ToolsDimens {
     /** Space below the last item on each tab. */
     val screenBottom = 30.dp
 
-    /** Inner padding of cards. */
-    val cardPadding = 16.dp
-
-    /** Gap between link cards. */
-    val cardGap = 12.dp
-
     /** Widest content column on tablets and in landscape. */
     val contentMaxWidth = 680.dp
 
