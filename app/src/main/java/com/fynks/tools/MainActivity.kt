@@ -29,8 +29,8 @@ import com.fynks.tools.ui.ToolsViewModel
  * - an explicit tab extra (`tab` = read|links|misc, plus the legacy
  *   `keyboard` alias) → that tab
  *
- * Rotation, dark-mode flips and HyperOS background kills don't lose state:
- * documents, links and reading settings all live in ViewModels.
+ * Rotation and HyperOS background kills don't lose state:
+ * documents and links all live in ViewModels.
  */
 class MainActivity : ComponentActivity() {
 

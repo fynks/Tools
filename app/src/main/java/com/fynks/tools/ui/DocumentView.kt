@@ -73,7 +73,6 @@ private val BlockBottomCompact: Dp = 6.dp
 @Composable
 fun BlockView(
     block: Block,
-    fontSizeSp: Int,
     query: String,
     onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -82,13 +81,12 @@ fun BlockView(
     italic: Boolean = false
 ) {
     val palette = LocalToolsPalette.current
-    val scale = fontSizeSp / 18f
     val bottom = if (compact) BlockBottomCompact else BlockBottom
 
     when (block) {
         is Block.Heading -> {
             val (size, line, family, weight, color, topPad, bottomPad) = headingStyle(
-                block.level, scale, palette
+                block.level, palette
             )
             InlineMarkdownText(
                 inlines = block.inlines,
@@ -106,7 +104,6 @@ fun BlockView(
         }
         is Block.Paragraph -> ParagraphView(
             inlines = block.inlines,
-            fontSizeSp = fontSizeSp,
             query = query,
             onOpenLink = onOpenLink,
             modifier = modifier.padding(bottom = if (compact) 5.dp else 12.dp),
@@ -116,27 +113,23 @@ fun BlockView(
         is Block.CodeBlock -> CodeBlockView(
             text = block.text,
             language = block.language,
-            fontSizeSp = fontSizeSp,
             query = query,
             modifier = modifier.padding(bottom = bottom)
         )
         is Block.Quote -> QuoteView(
             blocks = block.blocks,
-            fontSizeSp = fontSizeSp,
             query = query,
             onOpenLink = onOpenLink,
             modifier = modifier.padding(bottom = bottom)
         )
         is Block.ListBlock -> ListBlockView(
             block = block,
-            fontSizeSp = fontSizeSp,
             query = query,
             onOpenLink = onOpenLink,
             modifier = modifier.padding(bottom = bottom)
         )
         is Block.Table -> TableView(
             block = block,
-            fontSizeSp = fontSizeSp,
             query = query,
             onOpenLink = onOpenLink,
             modifier = modifier.padding(bottom = bottom)
@@ -173,13 +166,16 @@ private data class HeadingStyle(
     val bottomPad: Dp
 )
 
-private fun headingStyle(level: Int, scale: Float, palette: ToolsPalette): HeadingStyle = when (level) {
-    1 -> HeadingStyle((32f * scale).sp, (39f * scale).sp, FontFamily.Serif, FontWeight.Bold, palette.onBackground, 26.dp, 12.dp)
-    2 -> HeadingStyle((25f * scale).sp, (32f * scale).sp, FontFamily.Serif, FontWeight.Bold, palette.onBackground, 22.dp, 9.dp)
-    3 -> HeadingStyle((20.5f * scale).sp, (27f * scale).sp, FontFamily.Serif, FontWeight.SemiBold, palette.onBackground, 18.dp, 7.dp)
-    4 -> HeadingStyle((17f * scale).sp, (23f * scale).sp, FontFamily.SansSerif, FontWeight.SemiBold, palette.onBackground, 12.dp, 5.dp)
-    5 -> HeadingStyle((15f * scale).sp, (20f * scale).sp, FontFamily.SansSerif, FontWeight.Bold, palette.onBackground, 10.dp, 4.dp)
-    else -> HeadingStyle((13.5f * scale).sp, (18f * scale).sp, FontFamily.SansSerif, FontWeight.Bold, palette.secondary, 10.dp, 4.dp)
+/** Body text size. The app is dark-only with one fixed reading size. */
+private val BodyTextSize = 18.sp
+
+private fun headingStyle(level: Int, palette: ToolsPalette): HeadingStyle = when (level) {
+    1 -> HeadingStyle(32.sp, 39.sp, FontFamily.Serif, FontWeight.Bold, palette.onBackground, 26.dp, 12.dp)
+    2 -> HeadingStyle(25.sp, 32.sp, FontFamily.Serif, FontWeight.Bold, palette.onBackground, 22.dp, 9.dp)
+    3 -> HeadingStyle(20.5.sp, 27.sp, FontFamily.Serif, FontWeight.SemiBold, palette.onBackground, 18.dp, 7.dp)
+    4 -> HeadingStyle(17.sp, 23.sp, FontFamily.SansSerif, FontWeight.SemiBold, palette.onBackground, 12.dp, 5.dp)
+    5 -> HeadingStyle(15.sp, 20.sp, FontFamily.SansSerif, FontWeight.Bold, palette.onBackground, 10.dp, 4.dp)
+    else -> HeadingStyle(13.5.sp, 18.sp, FontFamily.SansSerif, FontWeight.Bold, palette.secondary, 10.dp, 4.dp)
 }
 
 // ----------------------------------------------------------------- paragraph
@@ -219,7 +215,6 @@ private fun segmentParagraph(inlines: List<Inline>): List<ParagraphSegment> {
 @Composable
 private fun ParagraphView(
     inlines: List<Inline>,
-    fontSizeSp: Int,
     query: String,
     onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -227,7 +222,7 @@ private fun ParagraphView(
     italic: Boolean = false
 ) {
     val palette = LocalToolsPalette.current
-    val bodySize = fontSizeSp.sp
+    val bodySize = BodyTextSize
     val segments = remember(inlines) { segmentParagraph(inlines) }
     val textColor = if (italic) palette.secondary else palette.onBackground
     val textStyle = if (italic) FontStyle.Italic else FontStyle.Normal
@@ -280,7 +275,6 @@ private fun ParagraphView(
 @Composable
 private fun QuoteView(
     blocks: List<Block>,
-    fontSizeSp: Int,
     query: String,
     onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -291,7 +285,7 @@ private fun QuoteView(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(palette.surfaceVariant.copy(alpha = if (palette.isDark) 0.72f else 0.85f))
+            .background(palette.surfaceVariant.copy(alpha = 0.72f))
             .drawBehind {
                 drawRoundRect(
                     color = palette.onBackground.copy(alpha = 0.42f),
@@ -305,7 +299,6 @@ private fun QuoteView(
         blocks.forEach { child ->
             BlockView(
                 block = child,
-                fontSizeSp = fontSizeSp,
                 query = query,
                 onOpenLink = onOpenLink,
                 compact = true,
@@ -320,7 +313,6 @@ private fun QuoteView(
 @Composable
 private fun ListBlockView(
     block: Block.ListBlock,
-    fontSizeSp: Int,
     query: String,
     onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -331,7 +323,6 @@ private fun ListBlockView(
                 item = item,
                 ordered = block.ordered,
                 number = block.start + index,
-                fontSizeSp = fontSizeSp,
                 query = query,
                 onOpenLink = onOpenLink,
                 modifier = Modifier.padding(bottom = 7.dp)
@@ -345,7 +336,6 @@ private fun ListItemRow(
     item: ListItemData,
     ordered: Boolean,
     number: Int,
-    fontSizeSp: Int,
     query: String,
     onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -367,7 +357,7 @@ private fun ListItemRow(
                     modifier = Modifier.fillMaxWidth().padding(end = 9.dp),
                     style = TextStyle(
                         fontFamily = FontFamily.Serif,
-                        fontSize = fontSizeSp.sp,
+                        fontSize = BodyTextSize,
                         color = palette.secondary
                     ),
                     textAlign = TextAlign.End
@@ -386,7 +376,6 @@ private fun ListItemRow(
             item.blocks.forEach { child ->
                 BlockView(
                     block = child,
-                    fontSizeSp = fontSizeSp,
                     query = query,
                     onOpenLink = onOpenLink,
                     compact = true,
@@ -425,7 +414,6 @@ private fun CheckboxMark(checked: Boolean, onClick: () -> Unit, modifier: Modifi
 @Composable
 private fun TableView(
     block: Block.Table,
-    fontSizeSp: Int,
     query: String,
     onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -460,8 +448,8 @@ private fun TableView(
                     Box(Modifier.width(cellWidth).padding(horizontal = 13.dp, vertical = 10.dp)) {
                         InlineMarkdownText(
                             inlines = cell,
-                            fontSize = (fontSizeSp - 4).sp,
-                            lineHeight = (fontSizeSp - 4).sp * 1.35f,
+                            fontSize = 14.sp,
+                            lineHeight = 14.sp * 1.35f,
                             color = if (isHeader) palette.onBackground else palette.onBackground.copy(alpha = 0.92f),
                             query = query,
                             fontFamily = FontFamily.SansSerif,
@@ -513,7 +501,6 @@ private fun ImageBlockView(
 private fun CodeBlockView(
     text: String,
     language: String,
-    fontSizeSp: Int,
     query: String,
     modifier: Modifier = Modifier
 ) {
@@ -521,7 +508,6 @@ private fun CodeBlockView(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var copied by remember(text, language) { mutableStateOf(false) }
-    val scale = fontSizeSp / 18f
     val highlighted = remember(text, query, palette) { highlightCode(text, palette, query) }
     val shape = ToolsDimens.cardShape
 
@@ -583,8 +569,8 @@ private fun CodeBlockView(
                     text = highlighted,
                     style = TextStyle(
                         fontFamily = FontFamily.Monospace,
-                        fontSize = (13.5f * scale).sp,
-                        lineHeight = (20f * scale).sp,
+                        fontSize = 13.5.sp,
+                        lineHeight = 20.sp,
                         color = palette.onBackground
                     )
                 )
@@ -646,7 +632,6 @@ private fun highlightCode(code: String, palette: ToolsPalette, query: String): A
 fun SourceView(
     source: String,
     listState: LazyListState,
-    fontSizeSp: Int,
     query: String,
     modifier: Modifier = Modifier
 ) {
@@ -654,8 +639,8 @@ fun SourceView(
     val lines = remember(source) { source.split("\n") }
     val textStyle = TextStyle(
         fontFamily = FontFamily.Monospace,
-        fontSize = (fontSizeSp - 3.5f).coerceAtLeast(12f).sp,
-        lineHeight = (fontSizeSp - 3.5f).coerceAtLeast(12f).sp * 1.55f,
+        fontSize = 14.5.sp,
+        lineHeight = 14.5.sp * 1.55f,
         color = palette.onBackground
     )
     LazyColumn(

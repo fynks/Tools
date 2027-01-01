@@ -4,12 +4,10 @@ import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -22,7 +20,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.fynks.tools.core.ThemeMode
 
 /**
  * The Tools palette (from Md): warm paper, ink text, hairline rules. No gradients,
@@ -42,28 +39,10 @@ data class ToolsPalette(
     val stringColor: Color,
     val keywordColor: Color,
     val numberColor: Color,
-    val error: Color,
-    val isDark: Boolean
+    val error: Color
 )
 
-private val LightPalette = ToolsPalette(
-    background = Color(0xFFFAF9F6),
-    surface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFFF0EEE7),
-    onBackground = Color(0xFF191914),
-    secondary = Color(0xFF6F6E66),
-    outline = Color(0xFFE3E1D8),
-    codeBackground = Color(0xFFEFEEE7),
-    link = Color(0xFF2F5AA6),
-    highlight = Color(0xFFF2D675),
-    stringColor = Color(0xFF5F7340),
-    keywordColor = Color(0xFF33526B),
-    numberColor = Color(0xFF9A5B3C),
-    error = Color(0xFFB3261E),
-    isDark = false
-)
-
-private val DarkPalette = ToolsPalette(
+private val ToolsDarkPalette = ToolsPalette(
     background = Color(0xFF121210),
     surface = Color(0xFF1B1B18),
     surfaceVariant = Color(0xFF232320),
@@ -76,11 +55,10 @@ private val DarkPalette = ToolsPalette(
     stringColor = Color(0xFFA9C48A),
     keywordColor = Color(0xFF9DB8D8),
     numberColor = Color(0xFFD8A48A),
-    error = Color(0xFFE57373),
-    isDark = true
+    error = Color(0xFFE57373)
 )
 
-val LocalToolsPalette = staticCompositionLocalOf { LightPalette }
+val LocalToolsPalette = staticCompositionLocalOf { ToolsDarkPalette }
 
 /**
  * Platform fonts only (no bundled font files to inflate the APK):
@@ -186,79 +164,40 @@ private val ToolsShapes = Shapes(
 )
 
 @Composable
-fun ToolsTheme(themeMode: ThemeMode, content: @Composable () -> Unit) {
-    val systemDark = isSystemInDarkTheme()
-    val dark = when (themeMode) {
-        ThemeMode.SYSTEM -> systemDark
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
-    val palette = if (dark) DarkPalette else LightPalette
+fun ToolsTheme(content: @Composable () -> Unit) {
+    val palette = ToolsDarkPalette
+    val colorScheme = darkColorScheme(
+        primary = palette.onBackground,
+        onPrimary = palette.background,
+        background = palette.background,
+        onBackground = palette.onBackground,
+        surface = palette.surface,
+        onSurface = palette.onBackground,
+        surfaceVariant = palette.surfaceVariant,
+        onSurfaceVariant = palette.secondary,
+        secondary = palette.secondary,
+        onSecondary = palette.background,
+        outline = palette.outline,
+        outlineVariant = palette.outline,
+        primaryContainer = palette.surfaceVariant,
+        onPrimaryContainer = palette.onBackground,
+        secondaryContainer = palette.surfaceVariant,
+        onSecondaryContainer = palette.onBackground,
+        surfaceContainerLowest = palette.background,
+        surfaceContainerLow = palette.surface,
+        surfaceContainer = palette.surface,
+        surfaceContainerHigh = palette.surfaceVariant,
+        surfaceContainerHighest = palette.surfaceVariant,
+        error = palette.error,
+        onError = Color.White
+    )
 
-    val colorScheme = if (dark) {
-        darkColorScheme(
-            primary = palette.onBackground,
-            onPrimary = palette.background,
-            background = palette.background,
-            onBackground = palette.onBackground,
-            surface = palette.surface,
-            onSurface = palette.onBackground,
-            surfaceVariant = palette.surfaceVariant,
-            onSurfaceVariant = palette.secondary,
-            secondary = palette.secondary,
-            onSecondary = palette.background,
-            outline = palette.outline,
-            outlineVariant = palette.outline,
-            primaryContainer = palette.surfaceVariant,
-            onPrimaryContainer = palette.onBackground,
-            secondaryContainer = palette.surfaceVariant,
-            onSecondaryContainer = palette.onBackground,
-            surfaceContainerLowest = palette.background,
-            surfaceContainerLow = palette.surface,
-            surfaceContainer = palette.surface,
-            surfaceContainerHigh = palette.surfaceVariant,
-            surfaceContainerHighest = palette.surfaceVariant,
-            error = palette.error,
-            onError = Color.White
-        )
-    } else {
-        lightColorScheme(
-            primary = palette.onBackground,
-            onPrimary = palette.background,
-            background = palette.background,
-            onBackground = palette.onBackground,
-            surface = palette.surface,
-            onSurface = palette.onBackground,
-            surfaceVariant = palette.surfaceVariant,
-            onSurfaceVariant = palette.secondary,
-            secondary = palette.secondary,
-            onSecondary = Color.White,
-            outline = palette.outline,
-            outlineVariant = palette.outline,
-            primaryContainer = palette.surfaceVariant,
-            onPrimaryContainer = palette.onBackground,
-            secondaryContainer = palette.surfaceVariant,
-            onSecondaryContainer = palette.onBackground,
-            surfaceContainerLowest = palette.background,
-            surfaceContainerLow = palette.surface,
-            surfaceContainer = palette.surface,
-            surfaceContainerHigh = palette.surfaceVariant,
-            surfaceContainerHighest = palette.surfaceVariant,
-            error = palette.error,
-            onError = Color.White
-        )
-    }
-
-    // Keep Android 15 edge-to-edge system bar icon contrast in sync with
-    // in-app theme overrides (System / Light / Dark).
+    // The app is dark only, so the system bars always get light icons.
     val view = LocalView.current
     if (!view.isInEditMode) {
-        DisposableEffect(dark) {
+        DisposableEffect(Unit) {
             val activity = view.context as? ComponentActivity
-            val style = SystemBarStyle.auto(
-                lightScrim = AndroidColor.TRANSPARENT,
-                darkScrim = AndroidColor.TRANSPARENT
-            ) { dark }
+            val style = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
             activity?.enableEdgeToEdge(
                 statusBarStyle = style,
                 navigationBarStyle = style

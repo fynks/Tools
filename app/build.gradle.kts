@@ -169,13 +169,9 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.jsoup)
 
-    // Typed JSON for the legacy-data import and the page-metadata parsing.
-    implementation(libs.kotlinx.serialization.json)
-
-    // Link library and recents live in Room; settings in DataStore.
+    // Link library and recents live in Room.
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
-    implementation(libs.androidx.datastore.preferences)
 
 
     testImplementation(libs.junit)

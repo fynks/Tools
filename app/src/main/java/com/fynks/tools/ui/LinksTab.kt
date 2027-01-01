@@ -78,7 +78,6 @@ import com.fynks.tools.core.clipboardText
 fun LinksTab(
     viewModel: LinksViewModel,
     state: LinksUiState,
-    onSettings: () -> Unit,
     showMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -115,7 +114,6 @@ fun LinksTab(
 
     Column(modifier = modifier.fillMaxSize().background(palette.background)) {
         BrandTopBar(
-            onSettings = onSettings,
             trailingActions = {
                 IconButton(onClick = { viewModel.setSearchVisible(!state.searchVisible) }) {
                     AppIcon(

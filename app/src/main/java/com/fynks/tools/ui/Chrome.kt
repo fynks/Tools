@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
@@ -32,7 +31,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -57,22 +55,17 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.fynks.tools.BuildConfig
-import com.fynks.tools.core.AppSettings
 import com.fynks.tools.core.HeadingRef
-import com.fynks.tools.core.ThemeMode
 import java.util.Locale
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlin.math.roundToInt
 
 // --------------------------------------------------------------- top bars
 
 @Composable
 fun BrandTopBar(
-    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
     trailingActions: @Composable () -> Unit = {}
 ) {
@@ -94,14 +87,6 @@ fun BrandTopBar(
             )
             Spacer(Modifier.weight(1f))
             trailingActions()
-            IconButton(onClick = onSettings) {
-                AppIcon(
-                    AppIconKind.SLIDERS,
-                    tint = palette.onBackground,
-                    size = 23.dp,
-                    contentDescription = stringResource(R.string.settings)
-                )
-            }
         }
         HorizontalDivider(color = palette.outline, thickness = 0.75.dp)
     }
@@ -417,116 +402,6 @@ fun SectionLabel(text: String) {
             color = palette.secondary,
         )
     )
-}
-
-// -------------------------------------------------------------- settings sheet
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SettingsSheet(
-    settings: AppSettings,
-    onThemeMode: (ThemeMode) -> Unit,
-    onFontSize: (Int) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val palette = LocalToolsPalette.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = palette.background,
-        contentColor = palette.onBackground,
-        shape = ToolsDimens.sheetShape
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 26.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.settings),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, color = palette.onBackground)
-            )
-            Text(
-                text = stringResource(R.string.settings_subtitle),
-                modifier = Modifier.padding(top = 3.dp),
-                style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary)
-            )
-
-            Spacer(Modifier.height(22.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel("THEME")
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = when (settings.themeMode) {
-                        ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
-                        ThemeMode.LIGHT -> stringResource(R.string.theme_light)
-                        ThemeMode.DARK -> stringResource(R.string.theme_dark)
-                    },
-                    style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
-                )
-            }
-            PaperCard(modifier = Modifier.padding(top = 10.dp)) {
-                SegmentedControl(
-                    labels = listOf(stringResource(R.string.theme_system), stringResource(R.string.theme_light), stringResource(R.string.theme_dark)),
-                    selectedIndex = settings.themeMode.ordinal,
-                    onSelect = { onThemeMode(ThemeMode.entries[it]) },
-                    modifier = Modifier.fillMaxWidth().padding(6.dp)
-                )
-            }
-
-            Spacer(Modifier.height(22.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel("TEXT SIZE")
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = "${settings.fontSize} sp",
-                    style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
-                )
-            }
-            PaperCard(modifier = Modifier.padding(top = 10.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "A",
-                    modifier = Modifier.width(28.dp),
-                    style = MaterialTheme.typography.displayMedium.copy(color = palette.secondary)
-                )
-                Slider(
-                    value = settings.fontSize.toFloat(),
-                    onValueChange = { onFontSize(it.roundToInt()) },
-                    modifier = Modifier.weight(1f),
-                    valueRange = 15f..23f,
-                    steps = 7
-                )
-                Text(
-                    text = "A",
-                    modifier = Modifier.width(32.dp),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, color = palette.onBackground),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End
-                )
-            }
-            }
-
-            Spacer(Modifier.height(18.dp))
-            HorizontalDivider(color = palette.outline, thickness = 1.dp)
-            Row(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-                Text(
-                    text = stringResource(R.string.brand_name),
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium, color = palette.onBackground)
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = BuildConfig.VERSION_NAME,
-                    style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary)
-                )
-            }
-        }
-    }
 }
 
 // ----------------------------------------------------------------- TOC sheet

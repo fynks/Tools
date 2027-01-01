@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
  * stroke weight, so the set reads as one family at 13-24dp.
  */
 enum class AppIconKind {
-    SEARCH, CLOSE, BACK, MORE, SHARE, LIST, SLIDERS, DOCUMENT, COPY, CHECK,
+    SEARCH, CLOSE, BACK, MORE, SHARE, LIST, DOCUMENT, COPY, CHECK,
     CHEVRON_UP, CHEVRON_DOWN, ADD, DELETE, EXPORT, IMPORT, OPEN, LINK, KEYBOARD, MISC
 }
 
@@ -121,16 +121,6 @@ fun AppIcon(
                 listOf(0.27f, 0.5f, 0.73f).forEach { y ->
                     dot(0.24f, y, 0.052f)
                     line(0.41f, y, 0.83f, y)
-                }
-            }
-            AppIconKind.SLIDERS -> {
-                val rows = listOf(0.3f to 0.6f, 0.5f to 0.42f, 0.7f to 0.5f)
-                val knobRadius = 0.06f
-                val gap = 0.135f
-                rows.forEach { (y, knobX) ->
-                    line(0.2f, y, knobX - gap, y)
-                    line(knobX + gap, y, 0.8f, y)
-                    ring(knobX, y, knobRadius)
                 }
             }
             AppIconKind.DOCUMENT -> {

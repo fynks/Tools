@@ -33,7 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -69,10 +68,8 @@ fun ToolsApp(
     val miscUi by miscViewModel.uiState.collectAsStateWithLifecycle()
     val tab by toolsViewModel.tab.collectAsStateWithLifecycle()
 
-    ToolsTheme(readerUi.settings.themeMode) {
+    ToolsTheme {
         val palette = LocalToolsPalette.current
-        var showSettings by remember { mutableStateOf(false) }
-        val openSettings: () -> Unit = remember { { showSettings = true } }
         val snackbarHostState = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
         val saveableStateHolder = rememberSaveableStateHolder()
@@ -136,19 +133,16 @@ fun ToolsApp(
                             ToolsTab.READ -> ReaderTab(
                                 viewModel = readerViewModel,
                                 ui = readerUi,
-                                onSettings = openSettings,
                                 showMessage = showMessage
                             )
                             ToolsTab.LINKS -> LinksTab(
                                 viewModel = linksViewModel,
                                 state = linksUi,
-                                onSettings = openSettings,
                                 showMessage = showMessage
                             )
                             ToolsTab.MISC -> MiscTab(
                                 viewModel = miscViewModel,
                                 state = miscUi,
-                                onSettings = openSettings,
                                 showMessage = showMessage
                             )
                         }
@@ -157,16 +151,6 @@ fun ToolsApp(
             }
         }
 
-        // One settings sheet for every tab. ModalBottomSheet handles its own
-        // back press, so the sheet animates away instead of popping abruptly.
-        if (showSettings) {
-            SettingsSheet(
-                settings = readerUi.settings,
-                onThemeMode = readerViewModel::setThemeMode,
-                onFontSize = readerViewModel::setFontSize,
-                onDismiss = { showSettings = false }
-            )
-        }
     }
 }
 

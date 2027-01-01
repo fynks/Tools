@@ -14,11 +14,6 @@
     <string name="share_html_no_links">No links found in that HTML file</string>
     <string name="share_html_unreadable">Couldn\'t read that HTML file</string>
     <string name="brand_name">Tools</string>
-    <string name="settings">Settings</string>
-    <string name="settings_subtitle">Theme and text size</string>
-    <string name="theme_system">System</string>
-    <string name="theme_light">Light</string>
-    <string name="theme_dark">Dark</string>
     <string name="contents">Contents</string>
     <string name="no_headings">No headings.</string>
     <string name="search_file">Search file</string>

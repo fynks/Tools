@@ -66,7 +66,6 @@ import java.io.File
 fun ReaderTab(
     viewModel: ReaderViewModel,
     ui: ReaderViewModel.UiState,
-    onSettings: () -> Unit,
     showMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -264,13 +263,6 @@ fun ReaderTab(
                             }
                         )
                     }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.settings)) },
-                        onClick = {
-                            menuOpen = false
-                            onSettings()
-                        }
-                    )
                     HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.menu_copy_markdown)) },
@@ -327,7 +319,7 @@ fun ReaderTab(
                 }
             )
         } else {
-            BrandTopBar(onSettings = onSettings)
+            BrandTopBar()
         }
 
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -340,7 +332,6 @@ fun ReaderTab(
                     DocumentScreen(
                         document = document,
                         sourceMode = ui.sourceMode,
-                        fontSizeSp = ui.settings.fontSize,
                         query = query,
                         previewState = previewState,
                         sourceState = sourceState,
@@ -394,7 +385,6 @@ fun ReaderTab(
 private fun DocumentScreen(
     document: LoadedDocument,
     sourceMode: Boolean,
-    fontSizeSp: Int,
     query: String,
     previewState: LazyListState,
     sourceState: LazyListState,
@@ -406,7 +396,6 @@ private fun DocumentScreen(
         SourceView(
             source = document.source,
             listState = sourceState,
-            fontSizeSp = fontSizeSp,
             query = query,
             modifier = modifier
         )
@@ -471,7 +460,6 @@ private fun DocumentScreen(
                     ) {
                         BlockView(
                             block = block,
-                            fontSizeSp = fontSizeSp,
                             query = query,
                             onOpenLink = onOpenLink
                         )

@@ -7,10 +7,9 @@ import androidx.room.RoomDatabase
 
 /**
  * The app's Room database: the saved-link library and the recent files.
- * Settings are not here; they live in DataStore (see SettingsStore).
  *
  * Schema export is off: the schema is small and versioned by
- * [LegacyMigration] and the tests, so there is no schema directory to keep.
+ * the tests, so there is no schema directory to keep.
  */
 @Database(
     entities = [LinkEntity::class, RecentEntity::class],

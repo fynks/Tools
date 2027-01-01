@@ -98,7 +98,7 @@ File shares open in the reader, except HTML files (below). URLs always go to Lin
 | Area | Highlights |
 | :--- | :--- |
 | **Markdown** | Headings, lists, tickable task lists, blockquotes, code blocks with copy button, tables, relative and `content://` images, https images, and links in browser tabs. |
-| **Reader controls** | Contents, in-document search, Read/Source switch, reading progress, share, copy Markdown, system/light/dark theme, and text size from 15–23sp. |
+| **Reader controls** | Contents, in-document search, Read/Source switch, reading progress, share, and copy Markdown. The app is dark only, with a fixed 18sp body text size. |
 | **Recents** | Keeps the last 15 opened files in private storage so they survive temporary share grants and reboots. |
 | **Links** | Save by sharing or by hand (URL + optional title), or import an HTML file. Duplicates are caught by canonical URL. Search, tap to open, long-press to delete with undo. Export as one HTML file named with the current date and time (`tools-yyyy-MM-dd-HHmmss.html`), or delete everything. |
 | **Misc** | Keyboard chooser and root flip, Private DNS toggle, USB/wireless debugging, and Keep BT. Keep BT edits `airplane_mode_radios` once so airplane mode never turns Bluetooth off. Android 14+ can add the Keyboard and Private DNS tiles from Misc. |

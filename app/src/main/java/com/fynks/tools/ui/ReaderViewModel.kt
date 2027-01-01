@@ -9,15 +9,12 @@ import android.provider.OpenableColumns
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.fynks.tools.core.AppSettings
 import com.fynks.tools.core.LoadedDocument
 import com.fynks.tools.core.RecentEntry
 import com.fynks.tools.core.TextDecoding
-import com.fynks.tools.core.ThemeMode
 import com.fynks.tools.core.UrlSafety
 import com.fynks.tools.core.countWords
 import com.fynks.tools.data.DocumentStore
-import com.fynks.tools.data.SettingsStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -50,22 +47,17 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
         val document: LoadedDocument? = null,
         val showDocument: Boolean = false,
         val sourceMode: Boolean = false,
-        val settings: AppSettings = AppSettings(),
         val recents: List<RecentEntry> = emptyList(),
         val loading: Boolean = false,
         val error: String? = null
     )
 
     private val store = DocumentStore(app)
-    private val settingsStore = SettingsStore(app)
     private val _ui = MutableStateFlow(UiState())
     val ui: StateFlow<UiState> = _ui.asStateFlow()
 
     init {
-        // Settings and recents are read asynchronously; the UI follows the flows.
-        viewModelScope.launch {
-            settingsStore.settings.collect { settings -> _ui.update { it.copy(settings = settings) } }
-        }
+        // Recents are read asynchronously; the UI follows the flow.
         viewModelScope.launch {
             store.observeRecents().collect { recents -> _ui.update { it.copy(recents = recents) } }
         }
@@ -137,15 +129,6 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun setSourceMode(sourceMode: Boolean) {
         _ui.value = _ui.value.copy(sourceMode = sourceMode)
-    }
-
-    // --------------------------------------------------------------- settings
-
-    fun setThemeMode(mode: ThemeMode) = updateSettings { it.copy(themeMode = mode) }
-    fun setFontSize(size: Int) = updateSettings { it.copy(fontSize = size.coerceIn(15, 23)) }
-
-    private fun updateSettings(transform: (AppSettings) -> AppSettings) {
-        viewModelScope.launch(Dispatchers.IO) { settingsStore.update(transform) }
     }
 
     // ---------------------------------------------------------------- recents

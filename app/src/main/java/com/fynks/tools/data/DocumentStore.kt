@@ -41,7 +41,6 @@ class DocumentStore(context: Context) {
      * dropped here. The flow re-emits on every change to the list.
      */
     fun observeRecents(): Flow<List<RecentEntry>> = flow {
-        LegacyMigration.ensure(appContext)
         emitAll(
             recents.observeAll()
                 .map { rows -> rows.map { it.toModel() }.filter { File(it.path).isFile } }
@@ -49,7 +48,6 @@ class DocumentStore(context: Context) {
     }.flowOn(Dispatchers.IO)
 
     suspend fun addRecent(entry: RecentEntry) {
-        LegacyMigration.ensure(appContext)
         db.withTransaction {
             recents.upsert(entry.toEntity())
             recents.trimTo(MAX_RECENTS)
@@ -58,7 +56,6 @@ class DocumentStore(context: Context) {
     }
 
     suspend fun removeRecent(path: String, deleteFile: Boolean = true) {
-        LegacyMigration.ensure(appContext)
         recents.delete(path)
         // Only ever delete our own imported copies, never an original file
         // that a recent might point at.
@@ -66,7 +63,6 @@ class DocumentStore(context: Context) {
     }
 
     suspend fun clearRecents() {
-        LegacyMigration.ensure(appContext)
         recents.clear()
         importDir.listFiles()?.forEach { runCatching { it.delete() } }
     }

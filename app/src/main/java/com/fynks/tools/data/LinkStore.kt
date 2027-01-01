@@ -35,12 +35,10 @@ class LinkStore private constructor(context: Context) {
     private val dao: LinkDao = db.linkDao()
 
     suspend fun all(): List<SavedLink> {
-        LegacyMigration.ensure(appContext)
         return dao.all().map { it.toModel() }
     }
 
     suspend fun add(draft: LinkDraft): SaveResult {
-        LegacyMigration.ensure(appContext)
         val canonical = LinkCanonicalizer.normalize(draft.url) ?: return SaveResult.INVALID
         val link = newLink(draft, canonical, System.currentTimeMillis())
         return attempt(SaveResult.ERROR) {
@@ -63,7 +61,6 @@ class LinkStore private constructor(context: Context) {
      * the file is the order shown at the top of the library.
      */
     suspend fun addAll(drafts: List<LinkDraft>): BatchAddOutcome {
-        LegacyMigration.ensure(appContext)
         if (drafts.isEmpty()) return BatchAddOutcome(emptyList(), duplicates = 0, invalid = 0)
         val now = System.currentTimeMillis()
         return attempt(BatchAddOutcome(emptyList(), 0, 0, failed = true)) {
@@ -94,7 +91,6 @@ class LinkStore private constructor(context: Context) {
 
     /** Saves metadata only if the link still exists. Existing custom titles are preserved. */
     suspend fun updateMetadata(id: String, metadata: LinkMetadata): Boolean {
-        LegacyMigration.ensure(appContext)
         return attempt(false) {
             db.withTransaction {
                 val row = dao.byId(id)?.toModel() ?: return@withTransaction false
@@ -105,7 +101,6 @@ class LinkStore private constructor(context: Context) {
 
     /** Applies many metadata results (one HTML import) in a single transaction. */
     suspend fun updateMetadataBatch(updates: List<Pair<String, LinkMetadata>>): Boolean {
-        LegacyMigration.ensure(appContext)
         if (updates.isEmpty()) return false
         return attempt(false) {
             db.withTransaction {
@@ -121,13 +116,11 @@ class LinkStore private constructor(context: Context) {
     }
 
     suspend fun remove(id: String): Boolean {
-        LegacyMigration.ensure(appContext)
         return attempt(false) { dao.delete(id) > 0 }
     }
 
     /** Restores a recently deleted link without replacing a newer duplicate. */
     suspend fun restore(link: SavedLink): Boolean {
-        LegacyMigration.ensure(appContext)
         return attempt(false) {
             db.withTransaction {
                 if (dao.countClashing(link.id, link.canonicalUrl) > 0) {
@@ -140,7 +133,6 @@ class LinkStore private constructor(context: Context) {
     }
 
     suspend fun clear(): Boolean {
-        LegacyMigration.ensure(appContext)
         return attempt(false) {
             dao.clear()
             true

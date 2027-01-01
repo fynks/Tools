@@ -71,7 +71,6 @@ import java.util.function.Consumer
 fun MiscTab(
     viewModel: MiscViewModel,
     state: MiscUiState,
-    onSettings: () -> Unit,
     showMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -111,7 +110,7 @@ fun MiscTab(
     }
 
     Column(modifier = modifier.fillMaxSize().background(palette.background)) {
-        BrandTopBar(onSettings = onSettings)
+        BrandTopBar()
 
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(

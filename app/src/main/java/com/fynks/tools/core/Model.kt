@@ -2,17 +2,6 @@ package com.fynks.tools.core
 
 import androidx.compose.runtime.Immutable
 
-/** Reading theme chosen by the user. */
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
-
-/** Persisted reading preferences. */
-@Immutable
-data class AppSettings(
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    /** Body text size in sp, 15..23. */
-    val fontSize: Int = 18
-)
-
 /** A recently opened document, stored as an imported copy on the device. */
 @Immutable
 data class RecentEntry(
