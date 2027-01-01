@@ -67,7 +67,6 @@ import androidx.compose.ui.unit.dp
 import com.fynks.tools.core.HtmlExporter
 import com.fynks.tools.core.LinkCanonicalizer
 import com.fynks.tools.core.SavedLink
-import com.fynks.tools.core.clipboardText
 
 /**
  * The Links tab: linked's library, search, add/delete flows, metadata cards
@@ -558,24 +557,6 @@ private fun AddLinkDialog(
                     text = stringResource(R.string.invalid_link),
                     modifier = Modifier.padding(top = 8.dp),
                     style = MaterialTheme.typography.bodySmall.copy(color = palette.error)
-                )
-            }
-            TextButton(
-                onClick = {
-                    val pasted = context.clipboardText()
-                    val text = pasted?.trim().orEmpty()
-                    val candidate = LinkCanonicalizer.extractUrl(text)
-                        ?: text.takeIf { it.isNotEmpty() && !it.any { ch -> ch.isWhitespace() } }
-                    if (candidate != null) {
-                        url = candidate
-                        showError = false
-                    }
-                },
-                modifier = Modifier.padding(top = 2.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.paste),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium, color = palette.onBackground)
                 )
             }
             OutlinedTextField(
