@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="paper">#121210</color>
+    <!-- Keyboard switcher window: the Tools palette (dark). -->
+    <color name="picker_text">#FFEDEBE3</color>
+    <color name="picker_secondary">#FFA3A29A</color>
+    <color name="picker_accent">#FF93B4E8</color>
 </resources>

@@ -2,7 +2,8 @@
 <resources>
     <color name="paper">#FAF9F6</color>
     <color name="icon_bg">#121210</color>
-    <!-- PickerActivity window: opaque by design, see PickerActivity. -->
-    <color name="picker_window">#FF101418</color>
-    <color name="picker_text">#FFE6EAF2</color>
+    <!-- Keyboard switcher window: the Tools palette (light). Opaque by design, see PickerActivity. -->
+    <color name="picker_text">#FF191914</color>
+    <color name="picker_secondary">#FF6F6E66</color>
+    <color name="picker_accent">#FF2F5AA6</color>
 </resources>

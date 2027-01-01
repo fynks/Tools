@@ -250,13 +250,27 @@
           root fills the whole window with an opaque colour, which is what
           the picker requires. noHistory/finishOnTaskLaunch would destroy
           the window mid-selection, so they are deliberately absent.
-          Long-pressing the Quick Settings tile opens the chooser here.
+          Only Tools itself starts it (the keyboard tile and the Misc tab),
+          so it is not exported.
         -->
         <activity
             android:name=".keyboard.PickerActivity"
             android:excludeFromRecents="true"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTop"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!--
+          Long-press target for every Tools Quick Settings tile. Android only
+          allows one QS_TILE_PREFERENCES activity per app, so this router reads
+          which tile was pressed and opens the right settings: Private DNS for
+          the DNS tile, the keyboard switcher for the keyboard tile. It shows
+          no UI and finishes immediately.
+        -->
+        <activity
+            android:name=".quicksettings.TilePreferencesActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />

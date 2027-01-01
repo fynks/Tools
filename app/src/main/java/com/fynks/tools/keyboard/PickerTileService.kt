@@ -24,8 +24,8 @@ import kotlinx.coroutines.withContext
  * the input method through public API. When root is unavailable, or either
  * keyboard is disabled, the tile falls back to launching [PickerActivity],
  * which opens the native chooser, the same root-free path the Misc tab
- * uses. Long-pressing the tile opens the chooser directly (the
- * QS_TILE_PREFERENCES intent-filter on [PickerActivity]).
+ * uses. Long-pressing the tile opens the chooser too, routed through
+ * [com.fynks.tools.quicksettings.TilePreferencesActivity].
  *
  * Do not call the input method API from here: the tile exists to flip or to
  * launch the activity, which is the only place the chooser lifecycle lives.
