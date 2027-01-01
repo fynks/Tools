@@ -16,6 +16,7 @@ import com.fynks.tools.keyboard.KeyboardFlip
 import com.fynks.tools.misc.PrivateDnsController
 import com.fynks.tools.misc.RootShell
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -70,9 +71,11 @@ data class MiscUiState(
  * Private DNS, the debugging switches) runs through [RootShell] here and
  * is only offered once the root check has passed.
  *
- * The check runs once, when this ViewModel is created: it is the moment
- * a root manager's prompt is answered, and re-asking on every resume
- * would nag. [checkRoot] with force is the manual "check again" path.
+ * The check runs once, the first time Misc is shown ([onShown]): this
+ * ViewModel is created at app start with the other tabs, and a root
+ * manager prompt must never ambush someone who never opens Misc.
+ * Re-asking on every resume would nag just the same; [checkRoot] with
+ * force is the manual "check again" path.
  * Tiles deliberately do not reuse this cached answer — a tile tap is an
  * explicit action, so it simply tries (and prompts, or fails fast).
  */
@@ -88,15 +91,30 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
     private var rootCheckStarted = false
+    private var rootCheckJob: Job? = null
 
-    init {
+    /**
+     * Cancels the in-flight refresh, if any. A refresh snapshots settings
+     * on IO and applies them on the main thread; without this, a slow
+     * snapshot that started before a toggle could land afterwards and
+     * overwrite the toggle's fresh values with stale ones.
+     */
+    private var refreshJob: Job? = null
+
+    /**
+     * Misc became visible: refresh the readings and run the one-time
+     * root check. Called on every entry; the check itself is guarded so
+     * tabbing back and forth never re-prompts.
+     */
+    fun onShown() {
         refresh()
         checkRoot()
     }
 
     /** Re-reads every displayed setting. Cheap; call on resume. */
     fun refresh() {
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             val snapshot = withContext(Dispatchers.IO) {
                 readSnapshot(rootAvailable = _uiState.value.rootAvailable)
             }
@@ -112,10 +130,11 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Runs the one-time root check off the main thread. */
     fun checkRoot(force: Boolean = false) {
+        if (rootCheckJob?.isActive == true) return
         if (rootCheckStarted && !force) return
         rootCheckStarted = true
         _uiState.value = _uiState.value.copy(root = RootAvailability.CHECKING)
-        viewModelScope.launch {
+        rootCheckJob = viewModelScope.launch {
             val available = withContext(Dispatchers.IO) { RootShell.isRootAvailable() }
             _uiState.value = _uiState.value.copy(
                 root = if (available) RootAvailability.AVAILABLE else RootAvailability.UNAVAILABLE
@@ -169,6 +188,7 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
                 changed to privateDns.readState()
             }
             val (changed, fresh) = outcome
+            refreshJob?.cancel()
             _uiState.value = _uiState.value.copy(
                 privateDnsBusy = false,
                 privateDnsMode = fresh.mode,
@@ -201,13 +221,14 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setUsbDebuggingSecurity(enabled: Boolean) {
         val state = _uiState.value
-        if (state.debuggingBusyKey != null || !state.rootAvailable ||
+        if (state.debuggingBusyKey != null || !state.rootAvailable || !state.hyperOs ||
             state.usbDebuggingSecurity == enabled
         ) return
         _uiState.value = state.copy(debuggingBusyKey = DebuggingConfig.KEY_USB_DEBUGGING_SECURITY_SETTING)
         viewModelScope.launch {
             val changed = withContext(Dispatchers.IO) { applyUsbDebuggingSecurity(enabled) }
             val fresh = withContext(Dispatchers.IO) { readUsbDebuggingSecurity(rootAvailable = true) }
+            refreshJob?.cancel()
             _uiState.value = _uiState.value.copy(
                 debuggingBusyKey = null,
                 usbDebuggingSecurity = fresh
@@ -226,6 +247,7 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
                     readGlobalEnabled(key) == enabled
             }
             val fresh = withContext(Dispatchers.IO) { readGlobalEnabled(key) }
+            refreshJob?.cancel()
             val current = _uiState.value
             _uiState.value = current.copy(
                 debuggingBusyKey = null,
@@ -270,6 +292,9 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
             ?.loadLabel(app.packageManager)
             ?.toString()
         val dns = privateDns.readState()
+        val hyperOs = DebuggingConfig.isHyperOs(
+            Build.MANUFACTURER, Build.BRAND, Build.FINGERPRINT
+        )
         return MiscUiState(
             root = if (rootAvailable) RootAvailability.AVAILABLE else _uiState.value.root,
             currentKeyboardId = currentId,
@@ -281,12 +306,14 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
             privateDnsSpecifier = dns.specifier,
             usbDebugging = readGlobalEnabled(DebuggingConfig.KEY_USB_DEBUGGING),
             wirelessDebugging = readGlobalEnabled(DebuggingConfig.KEY_WIRELESS_DEBUGGING),
-            usbDebuggingSecurity = readUsbDebuggingSecurity(rootAvailable = rootAvailable),
+            usbDebuggingSecurity = if (hyperOs) {
+                readUsbDebuggingSecurity(rootAvailable = rootAvailable)
+            } else {
+                false
+            },
             wirelessDebuggingSupported =
                 Build.VERSION.SDK_INT >= DebuggingConfig.WIRELESS_DEBUGGING_MIN_API,
-            hyperOs = DebuggingConfig.isHyperOs(
-                Build.MANUFACTURER, Build.BRAND, Build.FINGERPRINT
-            )
+            hyperOs = hyperOs
         )
     }
 

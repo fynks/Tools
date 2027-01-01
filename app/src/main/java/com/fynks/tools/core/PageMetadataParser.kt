@@ -2,18 +2,18 @@ package com.fynks.tools.core
 
 import org.jsoup.Jsoup
 
-/** Extracts the small set of page metadata used by linked cards. */
+/**
+ * Extracts the one piece of page metadata linked cards use: the title.
+ * Descriptions are deliberately not read — they are never fetched into
+ * the store or shown, so saving a link stays title-and-URL only.
+ */
 object PageMetadataParser {
     fun parse(html: String, baseUrl: String): LinkMetadata {
         val document = Jsoup.parse(html, baseUrl)
         val title = meta(document, "og:title", "twitter:title")
             ?: document.title().trim().takeIf { it.isNotEmpty() }
-        val description = meta(document, "og:description", "twitter:description", "description")
 
-        return LinkMetadata(
-            title = clean(title, 160),
-            description = clean(description, 300)
-        )
+        return LinkMetadata(title = clean(title, 160))
     }
 
     private fun meta(document: org.jsoup.nodes.Document, vararg keys: String): String? {

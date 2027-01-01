@@ -31,7 +31,19 @@ class LinkStore(context: Context) {
     private var cachedLinks: List<SavedLink>? = null
 
     @Synchronized
-    fun all(): List<SavedLink> = cachedLinks ?: readLinks().also { cachedLinks = it }
+    fun all(): List<SavedLink> {
+        cachedLinks?.let { return it }
+        val (links, hadDescriptions) = readLinks()
+        cachedLinks = links
+        if (hadDescriptions) {
+            // One-time purge: libraries saved before descriptions were
+            // dropped still carry the key in JSON. Rewriting once here
+            // removes it from storage for good; the field is simply not
+            // read into the model any more.
+            writeLinks(links)
+        }
+        return links
+    }
 
     @Synchronized
     fun add(draft: LinkDraft): SaveResult {
@@ -129,7 +141,6 @@ class LinkStore(context: Context) {
             } else {
                 link.title
             },
-            description = metadata.description?.takeUnless { it.isBlank() }?.take(300) ?: link.description,
             metadataFetchedAt = System.currentTimeMillis()
         )
     }
@@ -156,8 +167,9 @@ class LinkStore(context: Context) {
         return cleared
     }
 
-    private fun readLinks(): List<SavedLink> {
-        val raw = prefs.getString(KEY_LINKS, null) ?: return emptyList()
+    /** The parsed links, plus whether the stored JSON still carries legacy description keys. */
+    private fun readLinks(): Pair<List<SavedLink>, Boolean> {
+        val raw = prefs.getString(KEY_LINKS, null) ?: return emptyList<SavedLink>() to false
         return try {
             val array = JSONArray(raw)
             (0 until array.length()).mapNotNull { index ->
@@ -173,12 +185,11 @@ class LinkStore(context: Context) {
                     title = obj.optString("title").ifBlank { LinkCanonicalizer.titleFor(url) },
                     canonicalUrl = canonical,
                     createdAt = obj.optLong("created", 0L),
-                    description = obj.optString("description"),
                     metadataFetchedAt = obj.optLong("metadataFetched", 0L)
                 )
-            }.sortedByDescending { it.createdAt }
+            }.sortedByDescending { it.createdAt } to raw.contains("\"description\"")
         } catch (_: Exception) {
-            emptyList()
+            emptyList<SavedLink>() to false
         }
     }
 
@@ -193,7 +204,6 @@ class LinkStore(context: Context) {
                     .put("title", link.title)
                     .put("canonical", link.canonicalUrl)
                     .put("created", link.createdAt)
-                    .put("description", link.description)
                     .put("metadataFetched", link.metadataFetchedAt)
             )
         }

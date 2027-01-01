@@ -9,13 +9,18 @@ object HtmlExporter {
     /** The clipboard and textarea representation: one original URL per line. */
     fun urls(links: List<SavedLink>): String = links.joinToString("\n") { it.url }
 
+    /**
+     * Suggested name for one export file. The time is part of it (to the
+     * second) so several exports on the same day never suggest the same
+     * name and silently overwrite each other in the save dialog.
+     */
     fun fileName(now: Long = System.currentTimeMillis()): String {
-        val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
-        return "tools-$date.html"
+        val timestamp = SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.US).format(Date(now))
+        return "tools-$timestamp.html"
     }
 
     fun export(links: List<SavedLink>, now: Long = System.currentTimeMillis()): String {
-        val date = SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(now))
+        val date = SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(now))
         val count = if (links.size == 1) "1 link" else "${links.size} links"
         val urlList = urls(links)
         return buildString {

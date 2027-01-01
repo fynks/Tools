@@ -75,8 +75,7 @@ import com.fynks.tools.core.SavedLink
 /**
  * The Links tab: linked's library, search, add/delete flows, metadata cards
  * and HTML export, drawn in Md's visual language (warm paper, hairline
- * rules, serif headlines). Cards show only title, description, and the link
- * URL.
+ * rules, serif headlines). Cards show only the title and the link URL.
  */
 @Composable
 fun LinksTab(
@@ -413,15 +412,6 @@ private fun LinkCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (link.description.isNotBlank()) {
-                    Text(
-                        text = link.description,
-                        modifier = Modifier.padding(top = 3.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
                 Text(
                     text = host.ifBlank { link.url },
                     modifier = Modifier.padding(top = 4.dp),

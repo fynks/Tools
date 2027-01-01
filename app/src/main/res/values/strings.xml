@@ -159,4 +159,9 @@
     <string name="usb_debugging_security">USB debugging (security settings)</string>
     <string name="hyperos_only">HyperOS only</string>
     <string name="debugging_root_note">These switches need root.</string>
+    <string name="links_exported">HTML exported</string>
+    <string name="misc_applying">Applying…</string>
+    <string name="usb_debugging_subtitle">ADB over a USB cable</string>
+    <string name="wireless_debugging_subtitle">ADB over Wi-Fi</string>
+    <string name="usb_debugging_security_subtitle">Lets a computer control the phone via ADB</string>
 </resources>

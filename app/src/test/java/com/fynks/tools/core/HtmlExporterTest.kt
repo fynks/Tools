@@ -68,8 +68,20 @@ class HtmlExporterTest {
     }
 
     @Test
-    fun createsDatedFileName() {
-        assertTrue(HtmlExporter.fileName(now = 0L).startsWith("tools-"))
-        assertTrue(HtmlExporter.fileName(now = 0L).endsWith(".html"))
+    fun createsDatedFileNameWithTime() {
+        val name = HtmlExporter.fileName(now = 0L)
+        assertTrue(name.startsWith("tools-"))
+        assertTrue(name.endsWith(".html"))
+        // tools-yyyy-MM-dd-HHmmss.html — the time keeps same-day exports distinct.
+        assertTrue(
+            Regex("tools-\\d{4}-\\d{2}-\\d{2}-\\d{6}\\.html").matches(name)
+        )
+    }
+
+    @Test
+    fun fileNamesDifferAcrossExportsOnTheSameDay() {
+        val morning = HtmlExporter.fileName(now = 0L)
+        val anHourLater = HtmlExporter.fileName(now = 3_600_000L)
+        assertFalse(morning == anHourLater)
     }
 }

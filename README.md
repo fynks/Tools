@@ -36,7 +36,7 @@ Tools combines three focused utilities into one lightweight Android app:
 | Tool | What it does |
 | :--- | :--- |
 | **Read** | Opens local `.md` files, shared Markdown, and pasted text in a quiet, serif reading view. |
-| **Links** | Saves shared or manually added links, imports links from HTML files, fetches titles and descriptions in the background, and makes them searchable. |
+| **Links** | Saves shared or manually added links, imports links from HTML files, fetches each page's title in the background, and makes them searchable. |
 | **Misc** | Keyboard chooser and SwiftKey/Gboard flip, a Private DNS toggle with its own Quick Settings tile, and USB/wireless debugging switches — root-gated where Android requires root. |
 
 It asks for no account, shows no ads, and has no analytics, tracking, or cloud sync.
@@ -59,7 +59,7 @@ A Markdown reader built on Md. Open or share local `.md` files, or paste text st
 
 ### Links
 
-A link saver built on linked. Shared links are kept here while title and description are fetched in the background. Search, manual add, duplicate detection, undoable delete, HTML import/export, and sharing an HTML file to bulk-save its links are included.
+A link saver built on linked. Shared links are kept here while the page title is fetched in the background — links store a title and a URL, nothing more (no descriptions). Search, manual add, duplicate detection, undoable delete, HTML import/export, and sharing an HTML file to bulk-save its links are included.
 
 ### Misc
 
@@ -69,7 +69,7 @@ The former Keyboard tab, grown into the app's small-tools drawer — one card pe
 - **Private DNS** — a switch for Android's `private_dns_mode`, plus a Quick Settings tile that toggles it from the shade. Turning it off remembers the mode that was on, so turning it back on restores automatic or your strict hostname provider instead of forcing one.
 - **Debugging** — USB debugging (`adb_enabled`), wireless debugging (`adb_wifi_enabled`, Android 11+), and HyperOS's USB debugging (security settings) (`persist.security.adbinput`), each verified by reading the setting back after writing.
 
-Misc checks for root once (`su -c id`) and shows the result at the top of the tab: with root, every switch is live; without it, the switches Android protects stay disabled and say so. The chooser and tile-adding always work. Tiles try root only when tapped, never merely for being shown.
+The first time Misc is opened it checks for root once (`su -c id`) — never at app start — and shows the result at the top of the tab: with root, every switch is live; without it, the switches Android protects stay disabled and say so. The chooser and tile-adding always work. Tiles try root only when tapped, never merely for being shown.
 
 The design language comes from Md: warm paper, serif reading text, hand-drawn icons, one visible activity, ViewModels, no navigation library, and no WebView.
 
@@ -89,10 +89,10 @@ File shares always open in the reader — except HTML files (below). URLs always
 3. Everything else opens as a document.
 
 > [!NOTE]
-> Links are saved through the headless `ShareActivity` and the application-scoped `LinkSaver`. The activity finishes in `onCreate`, so **Tools' UI never opens** and the app you shared from stays in the foreground. A short toast confirms "Link saved" / "Already saved", and title/description are fetched in the background (at most two requests at once). Document shares are forwarded to `MainActivity` and open the reader.
+> Links are saved through the headless `ShareActivity` and the application-scoped `LinkSaver`. The activity finishes in `onCreate`, so **Tools' UI never opens** and the app you shared from stays in the foreground. A short toast confirms "Link saved" / "Already saved", and the page title is fetched in the background (at most two requests at once). Document shares are forwarded to `MainActivity` and open the reader.
 
 > [!IMPORTANT]
-> Sharing or opening an **HTML file** is the one share that asks first. Tools reads the file, counts its links, and shows a dialog: declining closes Tools and saves nothing; accepting stores the new links in Links (duplicates skipped) and fetches titles/descriptions for all of them in parallel (up to six at once). The same import is available from Link tools → **Import HTML** without leaving the Links tab.
+> Sharing or opening an **HTML file** is the one share that asks first. Tools reads the file, counts its links, and shows a dialog: declining closes Tools and saves nothing; accepting stores the new links in Links (duplicates skipped) and fetches titles for all of them in parallel (up to six at once). The same import is available from Link tools → **Import HTML** without leaving the Links tab.
 
 ## Features
 
@@ -101,7 +101,7 @@ File shares always open in the reader — except HTML files (below). URLs always
 | **Markdown** | Headings, lists, tickable task lists, blockquotes, code blocks with copy button, tables, relative and `content://` images, https images, and links in browser tabs. |
 | **Reader controls** | Contents, in-document search, Read/Source switch, reading progress, share, copy Markdown, system/light/dark theme, and text size from 15–23sp. |
 | **Recents** | Keeps the last 15 opened files in private storage so they survive temporary share grants and reboots. |
-| **Links** | Save by sharing or by hand (URL + optional title), or import an HTML file (bookmark export, Tools export, saved page): new links are stored in one batch and their metadata fetched in parallel. Duplicates are caught by canonical URL ("Already saved"). Tap to open, long-press to delete, undo in the snackbar. Search by title, description, or URL. Export all links as one HTML file, or delete everything. |
+| **Links** | Save by sharing or by hand (URL + optional title), or import an HTML file (bookmark export, Tools export, saved page): new links are stored in one batch and their metadata fetched in parallel. Duplicates are caught by canonical URL ("Already saved"). Tap to open, long-press to delete, undo in the snackbar. Search by title or URL. Export all links as one HTML file — named with the current date and time (`tools-yyyy-MM-dd-HHmmss.html`) so several exports in one day never overwrite each other — or delete everything. |
 | **Misc** | One card per tool under a root-status card. Keyboard shows the current keyboard and both flip targets; "Open keyboard chooser" needs no permissions, and the root flip runs `ime set`, verifies the setting changed, and falls back to the chooser on failure. Private DNS toggles `private_dns_mode` (off restores the previous on-mode; the provider hostname is never touched). Debugging flips `adb_enabled`, `adb_wifi_enabled` and — on HyperOS — `persist.security.adbinput`, each read back to verify. Android 13+ can add the Keyboard and Private DNS tiles straight from Misc. |
 
 ## Build

@@ -52,7 +52,7 @@ import kotlinx.coroutines.withContext
  * (Cancel, back, or tapping outside) finishes this activity and returns to
  * the app the file was shared from, saving nothing. Accepting hands the
  * drafts to [LinkSaver.importInBackground], which stores the new links and
- * fetches their titles/descriptions in parallel in the background; a toast
+ * fetches their titles in parallel in the background; a toast
  * summarises the result.
  *
  * Its empty taskAffinity + singleInstance launch mode keep MainActivity's

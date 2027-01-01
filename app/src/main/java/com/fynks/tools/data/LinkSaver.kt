@@ -112,7 +112,7 @@ class LinkSaver private constructor(context: Context) {
 
     /**
      * Fire-and-forget HTML import for a share: save the batch, report back
-     * on the main thread, then fetch titles/descriptions for the new links
+     * on the main thread, then fetch titles for the new links
      * in parallel (see [fetchMetadataBatch]). Continues in the application
      * scope after the calling activity finishes.
      */
@@ -165,7 +165,7 @@ class LinkSaver private constructor(context: Context) {
     /**
      * Fetches metadata for a whole import at once. [parallelism] requests
      * run concurrently (six by default, against two for a single share), so
-     * a large HTML file fills in its titles/descriptions far sooner than
+     * a large HTML file fills in its titles far sooner than
      * one-by-one. Results stream back through a channel and are persisted
      * [METADATA_FLUSH_SIZE] at a time: one library rewrite per batch
      * instead of one per page, while cards still fill in progressively.

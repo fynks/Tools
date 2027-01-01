@@ -41,6 +41,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -48,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.fynks.tools.core.DebuggingConfig
 import com.fynks.tools.core.PrivateDnsConfig
 import com.fynks.tools.keyboard.PickerActivity
 import com.fynks.tools.keyboard.PickerTileService
@@ -100,6 +103,14 @@ fun MiscTab(
 
     LaunchedEffect(viewModel) {
         viewModel.messages.collectLatest { showMessage(it) }
+    }
+
+    // First entry runs the one-time root check; later entries just
+    // refresh. The check must not happen at app start (this ViewModel
+    // is created with the other tabs), or a root prompt would ambush
+    // people who never open Misc.
+    LaunchedEffect(Unit) {
+        viewModel.onShown()
     }
 
     Column(modifier = modifier.fillMaxSize().background(palette.background)) {
@@ -235,10 +246,11 @@ fun MiscTab(
                             )
                         }
                         Text(
-                            text = if (state.rootAvailable) {
-                                stringResource(R.string.keyboard_root_note)
-                            } else {
-                                stringResource(R.string.keyboard_flip_needs_root)
+                            text = when {
+                                state.rootAvailable -> stringResource(R.string.keyboard_root_note)
+                                state.root == RootAvailability.CHECKING ->
+                                    stringResource(R.string.root_checking_note)
+                                else -> stringResource(R.string.keyboard_flip_needs_root)
                             },
                             modifier = Modifier.padding(top = 10.dp),
                             style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic, color = palette.secondary)
@@ -295,6 +307,7 @@ fun MiscTab(
                                 )
                                 Text(
                                     text = when {
+                                        state.privateDnsBusy -> stringResource(R.string.misc_applying)
                                         !state.privateDnsOn -> stringResource(R.string.misc_off)
                                         state.privateDnsMode == PrivateDnsConfig.MODE_HOSTNAME &&
                                             !state.privateDnsSpecifier.isNullOrBlank() ->
@@ -305,10 +318,12 @@ fun MiscTab(
                                     style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary)
                                 )
                             }
+                            val dnsTitle = stringResource(R.string.private_dns_title)
                             Switch(
                                 checked = state.privateDnsOn,
                                 onCheckedChange = { viewModel.setPrivateDns(it) },
-                                enabled = state.rootAvailable && !state.privateDnsBusy
+                                enabled = state.rootAvailable && !state.privateDnsBusy,
+                                modifier = Modifier.semantics { contentDescription = dnsTitle }
                             )
                         }
                         Text(
@@ -368,9 +383,11 @@ fun MiscTab(
                         val debuggingEnabled = state.rootAvailable && state.debuggingBusyKey == null
                         DebuggingSwitchRow(
                             title = stringResource(R.string.usb_debugging),
-                            detail = stringResource(
-                                if (state.usbDebugging) R.string.misc_on else R.string.misc_off
-                            ),
+                            detail = if (state.debuggingBusyKey == DebuggingConfig.KEY_USB_DEBUGGING) {
+                                stringResource(R.string.misc_applying)
+                            } else {
+                                stringResource(R.string.usb_debugging_subtitle)
+                            },
                             checked = state.usbDebugging,
                             enabled = debuggingEnabled,
                             onCheckedChange = { viewModel.setUsbDebugging(it) },
@@ -383,12 +400,12 @@ fun MiscTab(
                         )
                         DebuggingSwitchRow(
                             title = stringResource(R.string.wireless_debugging),
-                            detail = if (!state.wirelessDebuggingSupported) {
-                                stringResource(R.string.wireless_debugging_requires_android11)
-                            } else {
-                                stringResource(
-                                    if (state.wirelessDebugging) R.string.misc_on else R.string.misc_off
-                                )
+                            detail = when {
+                                state.debuggingBusyKey == DebuggingConfig.KEY_WIRELESS_DEBUGGING ->
+                                    stringResource(R.string.misc_applying)
+                                !state.wirelessDebuggingSupported ->
+                                    stringResource(R.string.wireless_debugging_requires_android11)
+                                else -> stringResource(R.string.wireless_debugging_subtitle)
                             },
                             checked = state.wirelessDebugging,
                             enabled = debuggingEnabled && state.wirelessDebuggingSupported,
@@ -402,12 +419,12 @@ fun MiscTab(
                         )
                         DebuggingSwitchRow(
                             title = stringResource(R.string.usb_debugging_security),
-                            detail = if (!state.hyperOs) {
-                                stringResource(R.string.hyperos_only)
-                            } else {
-                                stringResource(
-                                    if (state.usbDebuggingSecurity) R.string.misc_on else R.string.misc_off
-                                )
+                            detail = when {
+                                state.debuggingBusyKey ==
+                                    DebuggingConfig.KEY_USB_DEBUGGING_SECURITY_SETTING ->
+                                    stringResource(R.string.misc_applying)
+                                !state.hyperOs -> stringResource(R.string.hyperos_only)
+                                else -> stringResource(R.string.usb_debugging_security_subtitle)
                             },
                             checked = state.usbDebuggingSecurity,
                             enabled = debuggingEnabled && state.hyperOs,
@@ -465,7 +482,8 @@ private fun DebuggingSwitchRow(
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            enabled = enabled
+            enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = title }
         )
     }
 }

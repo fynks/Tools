@@ -5,7 +5,7 @@ import org.junit.Test
 
 class PageMetadataParserTest {
     @Test
-    fun readsOpenGraphMetadata() {
+    fun readsOpenGraphTitle() {
         val html = """
             <html><head>
               <meta content="A &amp; B" property="og:title">
@@ -16,18 +16,16 @@ class PageMetadataParserTest {
         val metadata = PageMetadataParser.parse(html, "https://example.com/articles/one")
 
         assertEquals("A & B", metadata.title)
-        assertEquals("A useful description", metadata.description)
     }
 
     @Test
-    fun fallsBackToDocumentTitleAndMetaDescription() {
+    fun fallsBackToDocumentTitle() {
         val html = "<html><head><title>Example page</title>" +
             "<meta name=\"description\" content=\"Page description\"></head></html>"
 
         val metadata = PageMetadataParser.parse(html, "https://example.com/page")
 
         assertEquals("Example page", metadata.title)
-        assertEquals("Page description", metadata.description)
     }
 
     @Test

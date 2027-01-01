@@ -54,8 +54,7 @@ data class LinksUiState(
             if (needle.isEmpty()) return links
             return links.filter {
                 it.title.contains(needle, ignoreCase = true) ||
-                    it.url.contains(needle, ignoreCase = true) ||
-                    it.description.contains(needle, ignoreCase = true)
+                    it.url.contains(needle, ignoreCase = true)
             }
         }
 }
@@ -228,7 +227,7 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
                             ?: error("No output stream")
                         output.use { it.write(html.toByteArray(Charsets.UTF_8)) }
                     }
-                    "HTML exported"
+                    getApplication<Application>().getString(R.string.links_exported)
                 } catch (_: Exception) {
                     getApplication<Application>().getString(R.string.links_export_failed)
                 } finally {
