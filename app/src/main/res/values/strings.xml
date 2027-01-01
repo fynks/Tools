@@ -49,10 +49,8 @@
     <string name="keyboard_open_chooser">Open keyboard chooser</string>
     <string name="keyboard_flip">Flip keyboard</string>
     <string name="keyboard_switching">Switching…</string>
-    <string name="keyboard_root_note">Root is only used to flip.</string>
-    <string name="keyboard_tile_help">Add the Keyboard tile in Quick Settings edit mode. Tap to flip or open the chooser; long-press to open the chooser.</string>
-    <string name="keyboard_add_tile">Add tile</string>
-    <string name="keyboard_enable_two">Enable at least two keyboards in Settings to use the chooser.</string>
+    <string name="keyboard_tile_help">Tap the tile to flip or open the chooser; long-press opens the chooser.</string>
+    <string name="keyboard_add_tile">Add Keyboard tile</string>
     <string name="keyboard_enabled">Enabled</string>
     <string name="keyboard_not_enabled">Not enabled</string>
     <string name="tile_added">Tile added. Find it in Quick Settings.</string>
@@ -139,9 +137,10 @@
     <string name="root_check_again">Check again</string>
     <string name="keyboard_flip_needs_root">Flipping needs root. The chooser above works without it.</string>
     <string name="private_dns_title">Private DNS</string>
-    <string name="private_dns_help">Send DNS queries over an encrypted connection to a private resolver.</string>
+    <string name="private_dns_add_tile">Add Private DNS tile</string>
+    <string name="private_dns_help">Send DNS queries over an encrypted connection.</string>
     <string name="private_dns_root_note">Needs root. Android protects this setting.</string>
-    <string name="private_dns_tile_help">Add the Private DNS tile, then tap it any time to turn Private DNS on or off.</string>
+    <string name="private_dns_tile_help">Tap the tile to turn Private DNS on or off.</string>
     <string name="private_dns_mode_opportunistic">Automatic</string>
     <string name="private_dns_mode_hostname">%1$s</string>
     <string name="private_dns_applied_on">Private DNS on</string>

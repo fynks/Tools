@@ -23,15 +23,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchColors
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,13 +39,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.Lifecycle
@@ -139,16 +137,16 @@ fun MiscTab(
                         modifier = Modifier.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (state.rootAvailable) palette.onBackground
-                                    else palette.secondary.copy(alpha = 0.45f)
-                                )
+                        AppIcon(
+                            kind = AppIconKind.CHECK,
+                            tint = if (state.rootAvailable) {
+                                palette.onBackground
+                            } else {
+                                palette.secondary.copy(alpha = 0.35f)
+                            },
+                            size = 16.dp
                         )
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
                                 text = when (state.root) {
@@ -245,16 +243,13 @@ fun MiscTab(
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                             )
                         }
-                        Text(
-                            text = when {
-                                state.rootAvailable -> stringResource(R.string.keyboard_root_note)
-                                state.root == RootAvailability.CHECKING ->
-                                    stringResource(R.string.root_checking_note)
-                                else -> stringResource(R.string.keyboard_flip_needs_root)
-                            },
-                            modifier = Modifier.padding(top = 10.dp),
-                            style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic, color = palette.secondary)
-                        )
+                        if (state.root == RootAvailability.UNAVAILABLE) {
+                            Text(
+                                text = stringResource(R.string.keyboard_flip_needs_root),
+                                modifier = Modifier.padding(top = 10.dp),
+                                style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic, color = palette.secondary)
+                            )
+                        }
 
                         HorizontalDivider(
                             color = palette.outline,
@@ -323,6 +318,7 @@ fun MiscTab(
                                 checked = state.privateDnsOn,
                                 onCheckedChange = { viewModel.setPrivateDns(it) },
                                 enabled = state.rootAvailable && !state.privateDnsBusy,
+                                colors = miscSwitchColors(),
                                 modifier = Modifier.semantics { contentDescription = dnsTitle }
                             )
                         }
@@ -365,7 +361,7 @@ fun MiscTab(
                                 )
                             ) {
                                 Text(
-                                    text = stringResource(R.string.keyboard_add_tile),
+                                    text = stringResource(R.string.private_dns_add_tile),
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                                 )
                             }
@@ -442,18 +438,29 @@ fun MiscTab(
                 }
             }
 
-            item {
-                Text(
-                    text = stringResource(R.string.keyboard_enable_two),
-                    modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
-                    style = MaterialTheme.typography.labelSmall.copy(color = palette.secondary),
-                    textAlign = TextAlign.Center
-                )
-            }
         }
         }
     }
 
+}
+
+/**
+ * Switch colours from the palette rather than the Material defaults: the
+ * default off thumb (outlineVariant) is near-black on the dark surface
+ * and almost disappears in dark mode. Checked stays ink-on-paper, the
+ * app's one accent pairing; off is secondary-on-surfaceVariant.
+ */
+@Composable
+private fun miscSwitchColors(): SwitchColors {
+    val palette = LocalToolsPalette.current
+    return SwitchDefaults.colors(
+        checkedThumbColor = palette.background,
+        checkedTrackColor = palette.onBackground,
+        checkedBorderColor = palette.onBackground,
+        uncheckedThumbColor = palette.secondary,
+        uncheckedTrackColor = palette.surfaceVariant,
+        uncheckedBorderColor = palette.outline
+    )
 }
 
 @Composable
@@ -483,6 +490,7 @@ private fun DebuggingSwitchRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled,
+            colors = miscSwitchColors(),
             modifier = Modifier.semantics { contentDescription = title }
         )
     }
