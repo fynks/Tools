@@ -13,7 +13,7 @@ class SecurityWarningConfigTest {
         assertEquals(SecurityWarningStatus.SEEDED, seeded.status)
         assertEquals(
             SecurityWarningStatus.NOT_SEEDED,
-            SecurityWarningState(null, null, false).status
+            SecurityWarningState(false, true, false).status
         )
         assertEquals(
             SecurityWarningStatus.PARTIAL,

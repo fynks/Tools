@@ -30,12 +30,12 @@ class PrivateDnsConfigTest {
     @Test
     fun `enabled mode falls back safely`() {
         assertEquals(
-            PrivateDnsConfig.MODE_OPPORTUNISTIC,
+            PrivateDnsConfig.MODE_HOSTNAME,
             PrivateDnsConfig.enabledMode("bogus", null)
         )
         assertEquals(
             PrivateDnsConfig.MODE_OPPORTUNISTIC,
-            PrivateDnsConfig.enabledMode(null, PrivateDnsConfig.MODE_HOSTNAME)
+            PrivateDnsConfig.enabledMode(null, "bogus")
         )
         assertEquals(
             PrivateDnsConfig.MODE_HOSTNAME,

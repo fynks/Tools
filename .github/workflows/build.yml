@@ -221,9 +221,10 @@ jobs:
           APP_VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
           set +e
-          # Cap workers so parallel tasks do not overwhelm the runner's memory.
+          # Use all available cores, capped so parallel tasks do not
+          # thrash memory on large runners.
           WORKERS=$(nproc)
-          if [ "$WORKERS" -gt 8 ]; then WORKERS=8; fi
+          if [ "$WORKERS" -gt 4 ]; then WORKERS=4; fi
           VERSION_ARGS="-PappVersionName=${APP_VERSION_NAME} -PappVersionCode=${APP_VERSION_CODE}"
           # shellcheck disable=SC2086 # word splitting of $VERSION_ARGS is intended
           ./gradlew --no-daemon --parallel --max-workers="$WORKERS" \
