@@ -45,11 +45,8 @@
     <string name="cd_image">Image</string>
     <string name="copied">Copied</string>
     <string name="cd_copy_code">Copy code</string>
-    <string name="keyboard_headline">Choose a keyboard.</string>
-    <string name="keyboard_subhead">Open the chooser, or flip between SwiftKey and Gboard.</string>
     <string name="keyboard_unknown">Unknown</string>
     <string name="keyboard_open_chooser">Open keyboard chooser</string>
-    <string name="keyboard_flip_help">With root, this flips directly. Without root, it opens the chooser.</string>
     <string name="keyboard_flip">Flip keyboard</string>
     <string name="keyboard_switching">Switching…</string>
     <string name="keyboard_root_note">Root is only used to flip.</string>
@@ -106,7 +103,7 @@
     <string name="undo">Undo</string>
     <string name="tab_links">Links</string>
     <string name="tab_read">Read</string>
-    <string name="tab_keyboard">Keyboard</string>
+    <string name="tab_misc">Misc</string>
     <string name="mode_read">Read</string>
     <string name="mode_source">Source</string>
     <string name="date_today">Today</string>
@@ -130,4 +127,36 @@
         <item quantity="other">%1$d links found.</item>
     </plurals>
     <string name="picker_failed">Couldn\'t open keyboard picker. Enable at least two keyboards in Settings.</string>
+
+    <string name="misc_headline">Small system tools.</string>
+    <string name="misc_subhead">Keyboard, Private DNS and debugging switches.</string>
+    <string name="root_checking">Checking for root…</string>
+    <string name="root_checking_note">Root-only switches unlock once this finishes.</string>
+    <string name="root_available">Root available</string>
+    <string name="root_available_note">All switches are enabled.</string>
+    <string name="root_unavailable">Root not available</string>
+    <string name="root_unavailable_note">Root-only switches are disabled.</string>
+    <string name="root_check_again">Check again</string>
+    <string name="keyboard_flip_needs_root">Flipping needs root. The chooser above works without it.</string>
+    <string name="private_dns_title">Private DNS</string>
+    <string name="private_dns_help">Send DNS queries over an encrypted connection to a private resolver.</string>
+    <string name="private_dns_root_note">Needs root. Android protects this setting.</string>
+    <string name="private_dns_tile_help">Add the Private DNS tile, then tap it any time to turn Private DNS on or off.</string>
+    <string name="private_dns_mode_opportunistic">Automatic</string>
+    <string name="private_dns_mode_hostname">%1$s</string>
+    <string name="private_dns_applied_on">Private DNS on</string>
+    <string name="private_dns_applied_off">Private DNS off</string>
+    <string name="private_dns_tile_root_needed">Root needed to toggle Private DNS</string>
+    <string name="tile_private_dns_label">Private DNS</string>
+    <string name="misc_on">On</string>
+    <string name="misc_off">Off</string>
+    <string name="misc_turned_on">%1$s on</string>
+    <string name="misc_turned_off">%1$s off</string>
+    <string name="misc_failed">Couldn\'t change %1$s. Root may not be granted.</string>
+    <string name="usb_debugging">USB debugging</string>
+    <string name="wireless_debugging">Wireless debugging</string>
+    <string name="wireless_debugging_requires_android11">Needs Android 11 or newer</string>
+    <string name="usb_debugging_security">USB debugging (security settings)</string>
+    <string name="hyperos_only">HyperOS only</string>
+    <string name="debugging_root_note">These switches need root.</string>
 </resources>

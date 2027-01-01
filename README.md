@@ -10,7 +10,7 @@
 
 **One Android app, three tools. No account, nothing leaves the device.**
 
-<sub>Read Markdown, save links, and switch keyboards — privately, from one calm place.</sub>
+<sub>Read Markdown, save links, and flip a few system switches — privately, from one calm place.</sub>
 
 [![Download APK](https://img.shields.io/github/v/release/fynks/Tools?style=for-the-badge&logo=github&logoColor=white&label=Download%20APK&color=blue)](https://github.com/fynks/Tools/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/fynks/Tools/build.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=build)](https://github.com/fynks/Tools/actions/workflows/build.yml)
@@ -37,7 +37,7 @@ Tools combines three focused utilities into one lightweight Android app:
 | :--- | :--- |
 | **Read** | Opens local `.md` files, shared Markdown, and pasted text in a quiet, serif reading view. |
 | **Links** | Saves shared or manually added links, imports links from HTML files, fetches titles and descriptions in the background, and makes them searchable. |
-| **Keyboard** | Opens Android's keyboard chooser in one tap — from the app or a Quick Settings tile — with optional root switching between SwiftKey and Gboard. |
+| **Misc** | Keyboard chooser and SwiftKey/Gboard flip, a Private DNS toggle with its own Quick Settings tile, and USB/wireless debugging switches — root-gated where Android requires root. |
 
 It asks for no account, shows no ads, and has no analytics, tracking, or cloud sync.
 
@@ -61,9 +61,15 @@ A Markdown reader built on Md. Open or share local `.md` files, or paste text st
 
 A link saver built on linked. Shared links are kept here while title and description are fetched in the background. Search, manual add, duplicate detection, undoable delete, HTML import/export, and sharing an HTML file to bulk-save its links are included.
 
-### Keyboard
+### Misc
 
-The keyboard chooser from HyperOS-Keyboard-Picker, one tap away from the Keyboard tab or Quick Settings tile. With root, it flips directly between SwiftKey and Gboard. Without root, it opens the system chooser.
+The former Keyboard tab, grown into the app's small-tools drawer — one card per tool, drawn in the same PaperCard language as Read and Links:
+
+- **Keyboard** — the chooser from HyperOS-Keyboard-Picker, one tap away from Misc or a Quick Settings tile. With root it flips directly between SwiftKey and Gboard; without root the flip switch is disabled and the chooser (which needs no permissions) is the way.
+- **Private DNS** — a switch for Android's `private_dns_mode`, plus a Quick Settings tile that toggles it from the shade. Turning it off remembers the mode that was on, so turning it back on restores automatic or your strict hostname provider instead of forcing one.
+- **Debugging** — USB debugging (`adb_enabled`), wireless debugging (`adb_wifi_enabled`, Android 11+), and HyperOS's USB debugging (security settings) (`persist.security.adbinput`), each verified by reading the setting back after writing.
+
+Misc checks for root once (`su -c id`) and shows the result at the top of the tab: with root, every switch is live; without it, the switches Android protects stay disabled and say so. The chooser and tile-adding always work. Tiles try root only when tapped, never merely for being shown.
 
 The design language comes from Md: warm paper, serif reading text, hand-drawn icons, one visible activity, ViewModels, no navigation library, and no WebView.
 
@@ -96,7 +102,7 @@ File shares always open in the reader — except HTML files (below). URLs always
 | **Reader controls** | Contents, in-document search, Read/Source switch, reading progress, share, copy Markdown, system/light/dark theme, and text size from 15–23sp. |
 | **Recents** | Keeps the last 15 opened files in private storage so they survive temporary share grants and reboots. |
 | **Links** | Save by sharing or by hand (URL + optional title), or import an HTML file (bookmark export, Tools export, saved page): new links are stored in one batch and their metadata fetched in parallel. Duplicates are caught by canonical URL ("Already saved"). Tap to open, long-press to delete, undo in the snackbar. Search by title, description, or URL. Export all links as one HTML file, or delete everything. |
-| **Keyboard** | Shows the current keyboard and both flip targets at a glance. "Open keyboard chooser" needs no permissions. Root flips run `ime set` and verify the setting changed; failures fall back to the chooser. The tile shows the current keyboard and what a tap switches to; long-press opens the chooser. Android 13+ can add the tile from the Keyboard tab. |
+| **Misc** | One card per tool under a root-status card. Keyboard shows the current keyboard and both flip targets; "Open keyboard chooser" needs no permissions, and the root flip runs `ime set`, verifies the setting changed, and falls back to the chooser on failure. Private DNS toggles `private_dns_mode` (off restores the previous on-mode; the provider hostname is never touched). Debugging flips `adb_enabled`, `adb_wifi_enabled` and — on HyperOS — `persist.security.adbinput`, each read back to verify. Android 13+ can add the Keyboard and Private DNS tiles straight from Misc. |
 
 ## Build
 
@@ -159,9 +165,12 @@ Set `TOOLS_KEYSTORE_FILE`, `TOOLS_KEYSTORE_PASSWORD`, `TOOLS_KEY_ALIAS`, and `TO
 | `core/MarkdownConverter.kt`, `core/Model.kt` | CommonMark → block model |
 | `ui/LinksTab.kt`, `ui/LinksViewModel.kt` | linked library, dialogs, export |
 | `core/LinkCanonicalizer.kt`, `core/PageMetadata*.kt`, `core/HtmlExporter.kt`, `core/HtmlLinkExtractor.kt` | URL rules, metadata, HTML export/import |
-| `ui/KeyboardTab.kt`, `ui/KeyboardViewModel.kt` | Current keyboard, chooser, flip, tile request |
+| `ui/MiscTab.kt`, `ui/MiscViewModel.kt` | Misc cards: root status, keyboard, Private DNS, debugging switches, tile requests |
 | `keyboard/PickerActivity.kt` | Chooser window; its timing/focus lifecycle is load-bearing, so read the comments |
-| `keyboard/PickerTileService.kt`, `keyboard/KeyboardFlip.kt` | Quick Settings tile; optional root flip |
+| `keyboard/PickerTileService.kt`, `keyboard/KeyboardFlip.kt` | Keyboard Quick Settings tile; optional root flip |
+| `misc/PrivateDnsTileService.kt`, `misc/PrivateDnsController.kt` | Private DNS tile; reads/writes `private_dns_mode` through root, verified |
+| `misc/RootShell.kt` | The one `su` runner every root tool shares |
+| `core/PrivateDnsConfig.kt`, `core/DebuggingConfig.kt` | Pure toggle rules: DNS mode restore, debugging keys/commands, HyperOS detection (unit-tested) |
 | `core/ShareRouter.kt` | Document-or-link decision for shared text |
 | `data/DocumentStore.kt`, `data/LinkStore.kt` | Private storage: settings, recents, links |
 
@@ -171,11 +180,11 @@ Opened files are copied into private storage: share grants are temporary, and re
 
 ## Privacy
 
-No account, analytics, tracking, or backup (`allowBackup=false`; data-extraction rules exclude everything). Network use is limited to remote Markdown images, shared Markdown links, and metadata for saved links. Nothing else. Root, when granted, is used only for the keyboard flip.
+No account, analytics, tracking, or backup (`allowBackup=false`; data-extraction rules exclude everything). Network use is limited to remote Markdown images, shared Markdown links, and metadata for saved links. Nothing else. Root, when granted, is used only for the Misc switches that need it (keyboard flip, Private DNS, debugging toggles) — and only when you flip them.
 
 ## License
 
-[MIT](LICENSE). The tile icon is the `keyboard` glyph from [Tabler Icons](https://tabler.io/icons) (MIT), as in HyperOS-Keyboard-Picker. Tools combines Md, linked, and HyperOS-Keyboard-Picker, all by the same author.
+[MIT](LICENSE). The keyboard tile icon is the `keyboard` glyph from [Tabler Icons](https://tabler.io/icons) (MIT), as in HyperOS-Keyboard-Picker; the Private DNS tile globe is drawn in the same style. Tools combines Md, linked, and HyperOS-Keyboard-Picker, all by the same author.
 
 ---
 

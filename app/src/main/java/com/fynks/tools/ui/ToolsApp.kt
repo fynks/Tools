@@ -67,12 +67,12 @@ import kotlinx.coroutines.launch
 fun ToolsApp(
     readerViewModel: ReaderViewModel,
     linksViewModel: LinksViewModel,
-    keyboardViewModel: KeyboardViewModel,
+    miscViewModel: MiscViewModel,
     toolsViewModel: ToolsViewModel
 ) {
     val readerUi by readerViewModel.ui.collectAsStateWithLifecycle()
     val linksUi by linksViewModel.uiState.collectAsStateWithLifecycle()
-    val keyboardUi by keyboardViewModel.uiState.collectAsStateWithLifecycle()
+    val miscUi by miscViewModel.uiState.collectAsStateWithLifecycle()
     val tab by toolsViewModel.tab.collectAsStateWithLifecycle()
 
     ToolsTheme(readerUi.settings.themeMode) {
@@ -151,9 +151,9 @@ fun ToolsApp(
                                 onSettings = openSettings,
                                 showMessage = showMessage
                             )
-                            ToolsTab.KEYBOARD -> KeyboardTab(
-                                viewModel = keyboardViewModel,
-                                state = keyboardUi,
+                            ToolsTab.MISC -> MiscTab(
+                                viewModel = miscViewModel,
+                                state = miscUi,
                                 onSettings = openSettings,
                                 showMessage = showMessage
                             )

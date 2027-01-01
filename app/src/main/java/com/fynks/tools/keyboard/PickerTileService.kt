@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * The switch needs root because Android no longer lets a normal app change
  * the input method through public API. When root is unavailable, or either
  * keyboard is disabled, the tile falls back to launching [PickerActivity],
- * which opens the native chooser, the same root-free path the Keyboard tab
+ * which opens the native chooser, the same root-free path the Misc tab
  * uses. Long-pressing the tile opens the chooser directly (the
  * QS_TILE_PREFERENCES intent-filter on [PickerActivity]).
  *

@@ -12,7 +12,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.fynks.tools.core.ShareRouter
 import com.fynks.tools.data.HtmlShareIntents
 import com.fynks.tools.data.LinkSaver
-import com.fynks.tools.ui.KeyboardViewModel
+import com.fynks.tools.ui.MiscViewModel
 import com.fynks.tools.ui.LinksViewModel
 import com.fynks.tools.ui.ReaderViewModel
 import com.fynks.tools.ui.ToolsApp
@@ -27,7 +27,8 @@ import com.fynks.tools.ui.ToolsViewModel
  * - shared document text → reader, Read tab
  * - shared/opened links → saved by [LinkSaver] without showing this activity
  *   (normally via [ShareActivity]; handled here too for explicit intents)
- * - an explicit tab extra (`tab` = read|links|keyboard) → that tab
+ * - an explicit tab extra (`tab` = read|links|misc, plus the legacy
+ *   `keyboard` alias) → that tab
  *
  * Rotation, dark-mode flips and HyperOS background kills don't lose state:
  * documents, links and reading settings all live in ViewModels.
@@ -36,7 +37,7 @@ class MainActivity : ComponentActivity() {
 
     private val readerViewModel: ReaderViewModel by viewModels()
     private val linksViewModel: LinksViewModel by viewModels()
-    private val keyboardViewModel: KeyboardViewModel by viewModels()
+    private val miscViewModel: MiscViewModel by viewModels()
     private val toolsViewModel: ToolsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,7 +53,7 @@ class MainActivity : ComponentActivity() {
             ToolsApp(
                 readerViewModel = readerViewModel,
                 linksViewModel = linksViewModel,
-                keyboardViewModel = keyboardViewModel,
+                miscViewModel = miscViewModel,
                 toolsViewModel = toolsViewModel
             )
         }

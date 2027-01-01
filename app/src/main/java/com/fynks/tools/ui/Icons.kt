@@ -25,13 +25,13 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Hand-drawn line icons, in Md's style: one quiet visual language across the
- * reader, links and keyboard screens. Every glyph is built on the same 24dp
+ * reader, links and misc screens. Every glyph is built on the same 24dp
  * grid with matching optical margins, round caps and joins, and a single
  * stroke weight, so the set reads as one family at 13-24dp.
  */
 enum class AppIconKind {
     SEARCH, CLOSE, BACK, MORE, SHARE, LIST, SLIDERS, DOCUMENT, COPY, CHECK,
-    CHEVRON_UP, CHEVRON_DOWN, ADD, DELETE, EXPORT, IMPORT, OPEN, LINK, KEYBOARD
+    CHEVRON_UP, CHEVRON_DOWN, ADD, DELETE, EXPORT, IMPORT, OPEN, LINK, KEYBOARD, MISC
 }
 
 @Composable
@@ -241,6 +241,22 @@ fun AppIcon(
                 dot(0.25f, 0.5833f, 0.0417f)
                 dot(0.75f, 0.5833f, 0.0417f)
                 line(0.4167f, 0.5833f, 0.5833f, 0.5833f)
+            }
+            AppIconKind.MISC -> {
+                // Four small rounded squares: a grid of little tools,
+                // in the same stroke weight as every other glyph.
+                val corner = CornerRadius(0.0833f * s, 0.0833f * s)
+                val cell = Size(w * 0.30f, h * 0.30f)
+                listOf(0.19f to 0.19f, 0.51f to 0.19f, 0.19f to 0.51f, 0.51f to 0.51f)
+                    .forEach { (x, y) ->
+                        drawRoundRect(
+                            tint,
+                            topLeft = p(x, y),
+                            size = cell,
+                            cornerRadius = corner,
+                            style = outline
+                        )
+                    }
             }
         }
     }

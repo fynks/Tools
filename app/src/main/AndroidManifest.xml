@@ -282,6 +282,23 @@
             </intent-filter>
         </service>
 
+        <!--
+            Private DNS Quick Settings tile, added from Misc. Tap toggles
+            Private DNS through PrivateDnsController; without root the
+            write fails and the tile says root is needed instead of
+            pretending it worked.
+        -->
+        <service
+            android:name=".misc.PrivateDnsTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_private_dns"
+            android:label="@string/tile_private_dns_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Used only to share the current document back out to other apps. -->
         <provider
             android:name="androidx.core.content.FileProvider"
