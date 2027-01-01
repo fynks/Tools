@@ -110,7 +110,7 @@ Requires **JDK 25** and **Android SDK platform 37.2**:
 
 ```bash
 sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
-./gradlew :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease
+./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
 ```
 
 Local release builds are unsigned unless signing is configured below.

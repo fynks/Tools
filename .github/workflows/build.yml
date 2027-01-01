@@ -213,9 +213,7 @@ jobs:
           fi
 
       # One Gradle invocation shares a single task graph across tests,
-      # lint and APK packaging. Tests run on the release variant so the
-      # release Kotlin compilation is reused instead of compiling a
-      # second debug variant. Gradle parallelises independent tasks
+      # lint and APK packaging. Gradle parallelises independent tasks
       # (lint alongside R8) up to --max-workers from nproc.
       - name: Build release artefacts
         env:
@@ -231,7 +229,7 @@ jobs:
           ./gradlew --no-daemon --parallel --max-workers="$WORKERS" \
             --build-cache --configuration-cache $VERSION_ARGS \
             --console=plain \
-            :app:testReleaseUnitTest \
+            :app:testDebugUnitTest \
             :app:lintRelease \
             :app:assembleRelease \
             --stacktrace > /tmp/gradle-build.log 2>&1
