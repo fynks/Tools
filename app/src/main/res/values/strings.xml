@@ -158,6 +158,16 @@
     <string name="usb_debugging_security">USB debugging (security settings)</string>
     <string name="hyperos_only">HyperOS only</string>
     <string name="debugging_root_note">These switches need root.</string>
+    <string name="misc_airplane_mode">Airplane mode</string>
+    <string name="airplane_bluetooth_subtitle">Bluetooth stays connected — airplane mode ignores it.</string>
+    <string name="airplane_root_note">Needs root to toggle airplane mode.</string>
+    <string name="misc_hyperos_warnings">Skip security warnings</string>
+    <string name="hyperos_warnings_help">Seeds Install via USB so it shows on without the wizard, and removes the install confirmation countdown. The 10-second danger screens themselves live in Security Center; root seeding bypasses them for the USB install flows. Accessibility grants still show their warning — that screen has no root-only bypass.</string>
+    <string name="hyperos_warnings_skipped_status">Warnings skipped ✓</string>
+    <string name="hyperos_warnings_active_status">Warnings on — countdowns intact</string>
+    <string name="hyperos_warnings_partial_status">Partially seeded — states disagree, open to re-apply</string>
+    <string name="hyperos_warnings_needs_root">Needs root to read the seeded state</string>
+    <string name="hyperos_warnings_hyperceiler">HyperCeiler is installed — its own skip overlaps this. Prefer one, not both.</string>
     <string name="links_exported">HTML exported</string>
     <string name="misc_applying">Applying…</string>
     <string name="usb_debugging_subtitle">ADB over a USB cable</string>
