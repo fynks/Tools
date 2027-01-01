@@ -65,7 +65,7 @@ A link saver built on linked. Links store a title and a URL, nothing more. Share
 
 One card per tool, in the same PaperCard style as Read and Links:
 
-- **Keyboard**: system chooser, plus a root flip between SwiftKey and Gboard. The chooser needs no permissions. A Quick Settings tile can be added on Android 13+.
+- **Keyboard**: system chooser, plus a root flip between SwiftKey and Gboard. The chooser needs no permissions. A Quick Settings tile can be added on Android 14+.
 - **Private DNS**: switch for `private_dns_mode`, with a Quick Settings tile. Turning it off remembers the previous mode, so turning it back on restores automatic or your strict hostname provider. Needs root.
 - **Debugging**: USB debugging (`adb_enabled`), wireless debugging (`adb_wifi_enabled`), and HyperOS USB debugging security settings (`persist.security.adbinput`). Needs root.
 - **Keep BT**: removes `bluetooth` from `airplane_mode_radios` so Bluetooth stays on when you enable airplane mode from the Quick Settings tile or power menu. It does not toggle airplane mode. Needs root.
@@ -101,7 +101,7 @@ File shares open in the reader, except HTML files (below). URLs always go to Lin
 | **Reader controls** | Contents, in-document search, Read/Source switch, reading progress, share, copy Markdown, system/light/dark theme, and text size from 15–23sp. |
 | **Recents** | Keeps the last 15 opened files in private storage so they survive temporary share grants and reboots. |
 | **Links** | Save by sharing or by hand (URL + optional title), or import an HTML file. Duplicates are caught by canonical URL. Search, tap to open, long-press to delete with undo. Export as one HTML file named with the current date and time (`tools-yyyy-MM-dd-HHmmss.html`), or delete everything. |
-| **Misc** | Keyboard chooser and root flip, Private DNS toggle, USB/wireless debugging, and Keep BT. Keep BT edits `airplane_mode_radios` once so airplane mode never turns Bluetooth off. Android 13+ can add the Keyboard and Private DNS tiles from Misc. |
+| **Misc** | Keyboard chooser and root flip, Private DNS toggle, USB/wireless debugging, and Keep BT. Keep BT edits `airplane_mode_radios` once so airplane mode never turns Bluetooth off. Android 14+ can add the Keyboard and Private DNS tiles from Misc. |
 
 ## Build
 

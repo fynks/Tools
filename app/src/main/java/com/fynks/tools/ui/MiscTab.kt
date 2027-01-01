@@ -538,7 +538,7 @@ private fun KeyboardAvailabilityRow(label: String, available: Boolean, palette: 
 }
 
 /**
- * Android 13+'s one-tap "add this tile" flow. [labelRes] and [iconRes]
+ * Android 14+'s one-tap "add this tile" flow. [labelRes] and [iconRes]
  * are the tile's own, so every Misc tile asks the same way and lands on
  * the same result messages.
  */
