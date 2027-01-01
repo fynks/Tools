@@ -37,7 +37,7 @@ Tools combines three focused utilities into one lightweight Android app:
 | :--- | :--- |
 | **Read** | Opens local `.md` files, shared Markdown, and pasted text in a quiet, serif reading view. |
 | **Links** | Saves shared or manually added links, imports links from HTML files, fetches each page's title in the background, and makes them searchable. |
-| **Misc** | Keyboard chooser, Private DNS, debugging switches, Keep BT, and HyperOS warnings. Root-gated where Android requires it. |
+| **Misc** | Keyboard chooser, Private DNS, debugging switches, and Keep BT. Root-gated where Android requires it. |
 
 It asks for no account, shows no ads, and has no analytics, tracking, or cloud sync.
 
@@ -69,7 +69,6 @@ One card per tool, in the same PaperCard style as Read and Links:
 - **Private DNS**: switch for `private_dns_mode`, with a Quick Settings tile. Turning it off remembers the previous mode, so turning it back on restores automatic or your strict hostname provider. Needs root.
 - **Debugging**: USB debugging (`adb_enabled`), wireless debugging (`adb_wifi_enabled`, Android 11+), and HyperOS USB debugging security settings (`persist.security.adbinput`). Needs root.
 - **Keep BT**: removes `bluetooth` from `airplane_mode_radios` so Bluetooth stays on when you enable airplane mode from the Quick Settings tile or power menu. It does not toggle airplane mode. Needs root.
-- **HyperOS warnings** (HyperOS only): seeds `security_adb_install_enable=true` and `permcenter_install_intercept_enabled=false` in Security Center's `remote_provider_preferences.xml`, plus `persist.security.adbinstall=1`. Install via USB shows on without its wizard, and installs skip the confirmation countdown. The 10-second Danger screen itself has no settings key; skipping that timer needs a Zygisk hook. The card warns when HyperCeiler or HyperOS UI Skipper (`dev.hengen.uiskipper`) is installed, since they hook the same screens.
 
 Misc checks for root once when opened (`su -c id`). With root, every switch works. Without it, protected switches stay disabled; the keyboard chooser and tile adding still work.
 
@@ -102,7 +101,7 @@ File shares open in the reader, except HTML files (below). URLs always go to Lin
 | **Reader controls** | Contents, in-document search, Read/Source switch, reading progress, share, copy Markdown, system/light/dark theme, and text size from 15–23sp. |
 | **Recents** | Keeps the last 15 opened files in private storage so they survive temporary share grants and reboots. |
 | **Links** | Save by sharing or by hand (URL + optional title), or import an HTML file. Duplicates are caught by canonical URL. Search, tap to open, long-press to delete with undo. Export as one HTML file named with the current date and time (`tools-yyyy-MM-dd-HHmmss.html`), or delete everything. |
-| **Misc** | Keyboard chooser and root flip, Private DNS toggle, USB/wireless debugging, Keep BT, and HyperOS warnings. Keep BT edits `airplane_mode_radios` once so airplane mode never turns Bluetooth off. Android 13+ can add the Keyboard and Private DNS tiles from Misc. |
+| **Misc** | Keyboard chooser and root flip, Private DNS toggle, USB/wireless debugging, and Keep BT. Keep BT edits `airplane_mode_radios` once so airplane mode never turns Bluetooth off. Android 13+ can add the Keyboard and Private DNS tiles from Misc. |
 
 ## Build
 
@@ -165,12 +164,12 @@ Set `TOOLS_KEYSTORE_FILE`, `TOOLS_KEYSTORE_PASSWORD`, `TOOLS_KEY_ALIAS`, and `TO
 | `core/MarkdownConverter.kt`, `core/Model.kt` | CommonMark → block model |
 | `ui/LinksTab.kt`, `ui/LinksViewModel.kt` | linked library, dialogs, export |
 | `core/LinkCanonicalizer.kt`, `core/PageMetadata*.kt`, `core/HtmlExporter.kt`, `core/HtmlLinkExtractor.kt` | URL rules, metadata, HTML export/import |
-| `ui/MiscTab.kt`, `ui/MiscViewModel.kt` | Misc cards: root status, keyboard, Private DNS, debugging, Keep BT, HyperOS warnings |
+| `ui/MiscTab.kt`, `ui/MiscViewModel.kt` | Misc cards: root status, keyboard, Private DNS, debugging, Keep BT |
 | `keyboard/PickerActivity.kt` | Chooser window; its timing/focus lifecycle is load-bearing, so read the comments |
 | `keyboard/PickerTileService.kt`, `keyboard/KeyboardFlip.kt` | Keyboard Quick Settings tile; optional root flip |
 | `misc/PrivateDnsTileService.kt`, `misc/PrivateDnsController.kt` | Private DNS tile; reads/writes `private_dns_mode` through root, verified |
 | `misc/RootShell.kt` | The one `su` runner every root tool shares |
-| `core/PrivateDnsConfig.kt`, `core/DebuggingConfig.kt`, `core/KeepBluetoothConfig.kt`, `core/SecurityWarningConfig.kt` | Toggle rules and shell commands for the root switches |
+| `core/PrivateDnsConfig.kt`, `core/DebuggingConfig.kt`, `core/KeepBluetoothConfig.kt` | Toggle rules and shell commands for the root switches |
 | `core/ShareRouter.kt` | Document-or-link decision for shared text |
 | `data/DocumentStore.kt`, `data/LinkStore.kt` | Private storage: settings, recents, links |
 

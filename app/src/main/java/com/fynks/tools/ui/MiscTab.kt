@@ -50,7 +50,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.fynks.tools.core.DebuggingConfig
 import com.fynks.tools.core.PrivateDnsConfig
-import com.fynks.tools.core.SecurityWarningStatus
 import com.fynks.tools.keyboard.PickerActivity
 import com.fynks.tools.keyboard.PickerTileService
 import com.fynks.tools.misc.PrivateDnsTileService
@@ -467,86 +466,9 @@ fun MiscTab(
                     }
                 }
             }
-
-            if (state.hyperOs) {
-                item {
-                    Spacer(Modifier.height(26.dp))
-                    SectionLabel("HYPEROS WARNINGS")
-                    Spacer(Modifier.height(10.dp))
-                    PaperCard {
-                        Column(Modifier.padding(16.dp)) {
-                            val skipped = state.securityWarningStatus ==
-                                SecurityWarningStatus.SEEDED
-                            DebuggingSwitchRow(
-                                title = stringResource(R.string.misc_hyperos_warnings),
-                                detail = when {
-                                    state.securityWarningBusy ->
-                                        stringResource(R.string.misc_applying)
-                                    skipped -> stringResource(
-                                        R.string.hyperos_warnings_skipped_status
-                                    )
-                                    state.securityWarningStatus ==
-                                        SecurityWarningStatus.PARTIAL ->
-                                        stringResource(
-                                            R.string.hyperos_warnings_partial_status
-                                        )
-                                    !state.rootAvailable ->
-                                        stringResource(R.string.hyperos_warnings_needs_root)
-                                    else -> stringResource(
-                                        R.string.hyperos_warnings_active_status
-                                    )
-                                },
-                                checked = skipped,
-                                enabled = state.rootAvailable && !state.securityWarningBusy,
-                                onCheckedChange = { viewModel.setSecurityWarningsSkipped(it) },
-                                palette = palette
-                            )
-                            Text(
-                                text = stringResource(R.string.hyperos_warnings_help),
-                                modifier = Modifier.padding(top = 8.dp),
-                                style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary)
-                            )
-                            if (state.hyperCeilerDetected) {
-                                Text(
-                                    text = stringResource(R.string.hyperos_warnings_hyperceiler),
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic, color = palette.secondary)
-                                )
-                            }
-                            if (state.uiSkipperDetected) {
-                                Text(
-                                    text = stringResource(
-                                        R.string.hyperos_warnings_uiskipper
-                                    ),
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic, color = palette.secondary)
-                                )
-                                if (state.uiSkipperFullAuto) {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.hyperos_warnings_uiskipper_auto
-                                        ),
-                                        modifier = Modifier.padding(top = 4.dp),
-                                        style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic, color = palette.secondary)
-                                    )
-                                }
-                            }
-                            if (state.root == RootAvailability.UNAVAILABLE) {
-                                Text(
-                                    text = stringResource(R.string.debugging_root_note),
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic, color = palette.secondary)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
         }
         }
     }
-
 }
 
 /**

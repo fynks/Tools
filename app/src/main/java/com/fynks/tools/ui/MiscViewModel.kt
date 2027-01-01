@@ -12,12 +12,10 @@ import com.fynks.tools.R
 import com.fynks.tools.core.DebuggingConfig
 import com.fynks.tools.core.ImeIds
 import com.fynks.tools.core.PrivateDnsConfig
-import com.fynks.tools.core.SecurityWarningStatus
 import com.fynks.tools.keyboard.KeyboardFlip
 import com.fynks.tools.misc.KeepBluetoothController
 import com.fynks.tools.misc.PrivateDnsController
 import com.fynks.tools.misc.RootShell
-import com.fynks.tools.misc.SecurityWarningController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -60,14 +58,7 @@ data class MiscUiState(
     ),
     val debuggingBusyKey: String? = null,
     val keepBluetooth: Boolean = false,
-    val keepBluetoothBusy: Boolean = false,
-    val securityWarningStatus: SecurityWarningStatus = SecurityWarningStatus.UNKNOWN,
-    val securityWarningBusy: Boolean = false,
-    val hyperCeilerDetected: Boolean = false,
-    /** HyperOS UI Skipper's hook APK is present (same screens, Zygisk). */
-    val uiSkipperDetected: Boolean = false,
-    /** UI Skipper runs in Full Automatic (auto-tick + auto-OK) mode. */
-    val uiSkipperFullAuto: Boolean = false
+    val keepBluetoothBusy: Boolean = false
 ) {
     val rootAvailable: Boolean get() = root == RootAvailability.AVAILABLE
 
@@ -96,7 +87,6 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
     private val flipper = KeyboardFlip(application)
     private val privateDns = PrivateDnsController(application)
     private val keepBluetooth = KeepBluetoothController(application)
-    private val securityWarnings = SecurityWarningController(application)
 
     private val _uiState = MutableStateFlow(MiscUiState())
     val uiState: StateFlow<MiscUiState> = _uiState.asStateFlow()
@@ -138,8 +128,7 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
                 flipInProgress = current.flipInProgress,
                 privateDnsBusy = current.privateDnsBusy,
                 debuggingBusyKey = current.debuggingBusyKey,
-                keepBluetoothBusy = current.keepBluetoothBusy,
-                securityWarningBusy = current.securityWarningBusy
+                keepBluetoothBusy = current.keepBluetoothBusy
             )
         }
     }
@@ -326,46 +315,6 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // ------------------------------------------------------------ HyperOS warnings
-
-    /**
-     * Seeds or restores the SecurityCenter state that lets the USB
-     * install warnings be skipped without any in-process hook. Busy
-     * state is held for the whole operation; the status is re-read so
-     * the card always shows the live truth.
-     */
-    fun setSecurityWarningsSkipped(enabled: Boolean) {
-        val state = _uiState.value
-        if (!state.rootAvailable || state.securityWarningBusy) return
-        _uiState.value = state.copy(securityWarningBusy = true)
-        viewModelScope.launch {
-            val changed = withContext(Dispatchers.IO) {
-                securityWarnings.setSeeded(enabled)
-            }
-            val fresh = withContext(Dispatchers.IO) {
-                securityWarnings.readState()?.status ?: SecurityWarningStatus.UNKNOWN
-            }
-            _uiState.value = _uiState.value.copy(
-                securityWarningStatus = fresh,
-                securityWarningBusy = false
-            )
-            val app = getApplication<Application>()
-            _messages.emit(
-                if (changed) {
-                    app.getString(
-                        if (enabled) R.string.misc_turned_on else R.string.misc_turned_off,
-                        app.getString(R.string.misc_hyperos_warnings)
-                    )
-                } else {
-                    app.getString(
-                        R.string.misc_failed,
-                        app.getString(R.string.misc_hyperos_warnings)
-                    )
-                }
-            )
-        }
-    }
-
     // ------------------------------------------------------------- snapshot IO
 
     private fun readSnapshot(rootAvailable: Boolean): MiscUiState {
@@ -400,18 +349,7 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
             wirelessDebuggingSupported =
                 Build.VERSION.SDK_INT >= DebuggingConfig.WIRELESS_DEBUGGING_MIN_API,
             hyperOs = hyperOs,
-            keepBluetooth = keepBluetooth.readKept(),
-            securityWarningStatus = if (hyperOs && rootAvailable) {
-                securityWarnings.readState()?.status ?: SecurityWarningStatus.UNKNOWN
-            } else {
-                SecurityWarningStatus.UNKNOWN
-            },
-            hyperCeilerDetected =
-                SecurityWarningController.isHyperCeilerInstalled(app) && hyperOs,
-            uiSkipperDetected =
-                SecurityWarningController.isUiSkipperInstalled(app) && hyperOs,
-            uiSkipperFullAuto = SecurityWarningController.uiSkipperMode(app) ==
-                SecurityWarningController.UI_SKIPPER_MODE_FULL_AUTO
+            keepBluetooth = keepBluetooth.readKept()
         )
     }
 

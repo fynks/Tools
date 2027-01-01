@@ -161,15 +161,6 @@
     <string name="keep_bt">Keep BT</string>
     <string name="keep_bt_subtitle">Bluetooth stays on when airplane mode is on.</string>
     <string name="keep_bt_root_note">Needs root.</string>
-    <string name="misc_hyperos_warnings">Skip security warnings</string>
-    <string name="hyperos_warnings_help">Turns on Install via USB without the wizard and removes the install confirmation countdown. The 10-second Danger screen still shows. Skipping that timer needs a Zygisk hook.</string>
-    <string name="hyperos_warnings_skipped_status">Skipped ✓</string>
-    <string name="hyperos_warnings_active_status">Warnings on</string>
-    <string name="hyperos_warnings_partial_status">Partly applied</string>
-    <string name="hyperos_warnings_needs_root">Needs root</string>
-    <string name="hyperos_warnings_hyperceiler">HyperCeiler is installed. It skips the same screens. Use one, not both.</string>
-    <string name="hyperos_warnings_uiskipper">HyperOS UI Skipper is installed. It skips the same screens. Use one, not both.</string>
-    <string name="hyperos_warnings_uiskipper_auto">Full Automatic mode is on. It confirms the screen by itself.</string>
     <string name="links_exported">HTML exported</string>
     <string name="misc_applying">Applying…</string>
     <string name="usb_debugging_subtitle">ADB over a USB cable</string>
