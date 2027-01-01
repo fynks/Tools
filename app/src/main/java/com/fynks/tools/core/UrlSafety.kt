@@ -22,7 +22,7 @@ object UrlSafety {
     /**
      * Hosts already resolved to public addresses this session. The check
      * runs a DNS lookup, and callers hit it per fetch and per document
-     * image. often for the same host many times over. Only public
+     * image, often for the same host many times over. Only public
      * verdicts are cached: a private or unresolvable verdict is always
      * re-checked, so a transient failure or a host that later becomes
      * public is never stuck. App-started fetches still get the
