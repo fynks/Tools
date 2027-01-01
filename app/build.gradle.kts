@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 // ---------------------------------------------------------------------------
@@ -168,8 +169,14 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.jsoup)
 
-    // Typed JSON for the link library and recents (same on-disk format).
+    // Typed JSON for the legacy-data import and the page-metadata parsing.
     implementation(libs.kotlinx.serialization.json)
+
+    // Link library and recents live in Room; settings in DataStore.
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.datastore.preferences)
+
 
     testImplementation(libs.junit)
 }

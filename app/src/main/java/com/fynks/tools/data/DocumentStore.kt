@@ -1,126 +1,83 @@
 package com.fynks.tools.data
 
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.core.content.edit
-import com.fynks.tools.core.AppSettings
+import androidx.room.withTransaction
 import com.fynks.tools.core.RecentEntry
-import com.fynks.tools.core.ThemeMode
-import com.fynks.tools.core.long
-import com.fynks.tools.core.text
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.put
+import com.fynks.tools.data.db.RecentDao
+import com.fynks.tools.data.db.ToolsDatabase
+import com.fynks.tools.data.db.toEntity
+import com.fynks.tools.data.db.toModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import java.io.File
 import java.security.MessageDigest
 
 /**
- * On-device persistence: reading settings, the recent-files list and the
- * imported copies of opened documents. Everything lives in the app's
- * private storage. No accounts, no analytics, no backup. See the
- * manifest's data-extraction rules.
+ * The recent-files list (Room) and the imported copies of opened documents
+ * (files). Everything lives in the app's private storage. No accounts, no
+ * analytics, no backup. See the manifest's data-extraction rules.
  *
  * Imported copies matter for correctness: a share/view intent grants only
- * temporary read access to the sender's Uri, so Md copies the bytes it
+ * temporary read access to the sender's Uri, so Tools copies the bytes it
  * opened into its own storage. Recents then reopen reliably, even after a
  * reboot, and the copy is pruned to the most recent files.
  */
 class DocumentStore(context: Context) {
 
-    private val prefs: SharedPreferences =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val db = ToolsDatabase.get(appContext)
+    private val recents: RecentDao = db.recentDao()
 
     val importDir: File = File(context.filesDir, "imported").apply { mkdirs() }
 
-    // --------------------------------------------------------------- settings
-
-    fun loadSettings(): AppSettings {
-        val theme = runCatching {
-            ThemeMode.valueOf(prefs.getString(KEY_THEME, ThemeMode.SYSTEM.name) ?: ThemeMode.SYSTEM.name)
-        }.getOrDefault(ThemeMode.SYSTEM)
-        return AppSettings(
-            themeMode = theme,
-            fontSize = prefs.getInt(KEY_FONT_SIZE, 18).coerceIn(15, 23)
-        )
-    }
-
-    @Synchronized
-    fun saveSettings(settings: AppSettings) {
-        prefs.edit {
-            putString(KEY_THEME, settings.themeMode.name)
-            putInt(KEY_FONT_SIZE, settings.fontSize)
-        }
-    }
-
     // ---------------------------------------------------------------- recents
 
-    fun loadRecents(): List<RecentEntry> {
-        val raw = prefs.getString(KEY_RECENTS, null) ?: return emptyList()
-        return try {
-            Json.parseToJsonElement(raw).jsonArray.mapNotNull { element ->
-                val obj: JsonObject = element as? JsonObject ?: return@mapNotNull null
-                RecentEntry(
-                    name = obj.text("name").ifEmpty { "Markdown file" },
-                    path = obj.text("path"),
-                    originalUri = obj.text("uri").takeIf { it.isNotEmpty() },
-                    sizeBytes = obj.long("size"),
-                    lastOpened = obj.long("opened")
-                )
-            }.filter { it.path.isNotEmpty() && File(it.path).isFile }
-        } catch (_: Exception) {
-            emptyList()
+    /**
+     * The recent files, newest first. Entries whose file has gone missing are
+     * dropped here. The flow re-emits on every change to the list.
+     */
+    fun observeRecents(): Flow<List<RecentEntry>> = flow {
+        LegacyMigration.ensure(appContext)
+        emitAll(
+            recents.observeAll()
+                .map { rows -> rows.map { it.toModel() }.filter { File(it.path).isFile } }
+        )
+    }.flowOn(Dispatchers.IO)
+
+    suspend fun addRecent(entry: RecentEntry) {
+        LegacyMigration.ensure(appContext)
+        db.withTransaction {
+            recents.upsert(entry.toEntity())
+            recents.trimTo(MAX_RECENTS)
         }
+        pruneImports(keepPaths = recents.paths().toSet())
     }
 
-    @Synchronized
-    fun addRecent(entry: RecentEntry): List<RecentEntry> {
-        val updated = (listOf(entry) + loadRecents().filter { it.path != entry.path }).take(MAX_RECENTS)
-        saveRecents(updated)
-        pruneImports(keepPaths = updated.map { it.path }.toSet())
-        return updated
-    }
-
-    @Synchronized
-    fun removeRecent(path: String, deleteFile: Boolean = true): List<RecentEntry> {
-        val updated = loadRecents().filter { it.path != path }
-        saveRecents(updated)
+    suspend fun removeRecent(path: String, deleteFile: Boolean = true) {
+        LegacyMigration.ensure(appContext)
+        recents.delete(path)
         // Only ever delete our own imported copies, never an original file
         // that a recent might point at.
-        if (deleteFile) {
-            val importPath = runCatching { importDir.canonicalPath }
-                .getOrDefault(importDir.absolutePath) + File.separator
-            val target = File(path)
-            if (runCatching { target.canonicalPath }.getOrDefault(path).startsWith(importPath)) {
-                runCatching { target.delete() }
-            }
-        }
-        return updated
+        if (deleteFile) deleteImportedCopy(path)
     }
 
-    @Synchronized
-    fun clearRecents() {
-        saveRecents(emptyList())
+    suspend fun clearRecents() {
+        LegacyMigration.ensure(appContext)
+        recents.clear()
         importDir.listFiles()?.forEach { runCatching { it.delete() } }
     }
 
-    private fun saveRecents(recents: List<RecentEntry>) {
-        val array = buildJsonArray {
-            recents.forEach { entry ->
-                add(
-                    buildJsonObject {
-                        put("name", entry.name)
-                        put("path", entry.path)
-                        put("uri", entry.originalUri ?: "")
-                        put("size", entry.sizeBytes)
-                        put("opened", entry.lastOpened)
-                    }
-                )
-            }
+    private fun deleteImportedCopy(path: String) {
+        val importPath = runCatching { importDir.canonicalPath }
+            .getOrDefault(importDir.absolutePath) + File.separator
+        val target = File(path)
+        if (runCatching { target.canonicalPath }.getOrDefault(path).startsWith(importPath)) {
+            runCatching { target.delete() }
         }
-        prefs.edit { putString(KEY_RECENTS, array.toString()) }
     }
 
     // ----------------------------------------------------------------- import
@@ -159,10 +116,6 @@ class DocumentStore(context: Context) {
     }
 
     private companion object {
-        const val PREFS_NAME = "tools_prefs"
-        const val KEY_THEME = "theme_mode"
-        const val KEY_FONT_SIZE = "font_size"
-        const val KEY_RECENTS = "recents"
         const val MAX_RECENTS = 15
         const val MAX_KEPT_ORPHANS = 5
         private val UNSAFE_NAME_CHARS = Regex("[^A-Za-z0-9._-]+")

@@ -17,12 +17,14 @@ import com.fynks.tools.core.ThemeMode
 import com.fynks.tools.core.UrlSafety
 import com.fynks.tools.core.countWords
 import com.fynks.tools.data.DocumentStore
+import com.fynks.tools.data.SettingsStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -55,10 +57,19 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
     )
 
     private val store = DocumentStore(app)
-    private val _ui = MutableStateFlow(
-        UiState(settings = store.loadSettings(), recents = store.loadRecents())
-    )
+    private val settingsStore = SettingsStore(app)
+    private val _ui = MutableStateFlow(UiState())
     val ui: StateFlow<UiState> = _ui.asStateFlow()
+
+    init {
+        // Settings and recents are read asynchronously; the UI follows the flows.
+        viewModelScope.launch {
+            settingsStore.settings.collect { settings -> _ui.update { it.copy(settings = settings) } }
+        }
+        viewModelScope.launch {
+            store.observeRecents().collect { recents -> _ui.update { it.copy(recents = recents) } }
+        }
+    }
 
     private var loadJob: Job? = null
 
@@ -134,9 +145,7 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
     fun setFontSize(size: Int) = updateSettings { it.copy(fontSize = size.coerceIn(15, 23)) }
 
     private fun updateSettings(transform: (AppSettings) -> AppSettings) {
-        val updated = transform(_ui.value.settings)
-        store.saveSettings(updated)
-        _ui.value = _ui.value.copy(settings = updated)
+        viewModelScope.launch(Dispatchers.IO) { settingsStore.update(transform) }
     }
 
     // ---------------------------------------------------------------- recents
@@ -144,13 +153,11 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
     fun removeRecent(entry: RecentEntry) {
         val state = _ui.value
         val open = state.showDocument && state.document?.path == entry.path
-        val recents = store.removeRecent(entry.path, deleteFile = !open)
-        _ui.value = state.copy(recents = recents)
+        viewModelScope.launch(Dispatchers.IO) { store.removeRecent(entry.path, deleteFile = !open) }
     }
 
     fun clearRecents() {
-        store.clearRecents()
-        _ui.value = _ui.value.copy(recents = emptyList())
+        viewModelScope.launch(Dispatchers.IO) { store.clearRecents() }
     }
 
     fun clearError() {
@@ -182,7 +189,7 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
                     sizeBytes = sizeBytes,
                     wordCount = countWords(payload.text)
                 )
-                val recents = withContext(Dispatchers.IO) {
+                withContext(Dispatchers.IO) {
                     store.addRecent(
                         RecentEntry(
                             name = document.name,
@@ -195,7 +202,6 @@ class ReaderViewModel(private val app: Application) : AndroidViewModel(app) {
                 }
                 _ui.value = _ui.value.copy(
                     document = document,
-                    recents = recents,
                     showDocument = true,
                     sourceMode = false,
                     loading = false,

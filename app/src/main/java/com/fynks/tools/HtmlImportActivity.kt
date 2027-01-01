@@ -24,12 +24,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import com.fynks.tools.core.LinkDraft
-import com.fynks.tools.data.DocumentStore
+import com.fynks.tools.core.ThemeMode
+import com.fynks.tools.data.SettingsStore
 import com.fynks.tools.data.HtmlLinkImporter
 import com.fynks.tools.data.HtmlShareIntents
 import com.fynks.tools.data.LinkSaver
@@ -40,6 +38,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -67,10 +66,13 @@ class HtmlImportActivity : ComponentActivity() {
     private var fileLabel by mutableStateOf("")
     private var ready by mutableStateOf(false)
     private var saving by mutableStateOf(false)
+    private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val themeMode = DocumentStore(applicationContext).loadSettings().themeMode
+        scope.launch {
+            themeMode = SettingsStore(applicationContext).settings.first().themeMode
+        }
         setContent {
             ToolsTheme(themeMode) {
                 if (ready) {
