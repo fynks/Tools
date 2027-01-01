@@ -513,6 +513,24 @@ fun MiscTab(
                                     style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic, color = palette.secondary)
                                 )
                             }
+                            if (state.uiSkipperDetected) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.hyperos_warnings_uiskipper
+                                    ),
+                                    modifier = Modifier.padding(top = 8.dp),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic, color = palette.secondary)
+                                )
+                                if (state.uiSkipperFullAuto) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.hyperos_warnings_uiskipper_auto
+                                        ),
+                                        modifier = Modifier.padding(top = 4.dp),
+                                        style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic, color = palette.secondary)
+                                    )
+                                }
+                            }
                             if (state.root == RootAvailability.UNAVAILABLE) {
                                 Text(
                                     text = stringResource(R.string.debugging_root_note),

@@ -168,6 +168,8 @@
     <string name="hyperos_warnings_partial_status">Partially seeded — states disagree, open to re-apply</string>
     <string name="hyperos_warnings_needs_root">Needs root to read the seeded state</string>
     <string name="hyperos_warnings_hyperceiler">HyperCeiler is installed — its own skip overlaps this. Prefer one, not both.</string>
+    <string name="hyperos_warnings_uiskipper">HyperOS UI Skipper is installed — its own skip overlaps this. Prefer one, not both.</string>
+    <string name="hyperos_warnings_uiskipper_auto">It runs in Full Automatic mode, auto-confirming the screen.</string>
     <string name="links_exported">HTML exported</string>
     <string name="misc_applying">Applying…</string>
     <string name="usb_debugging_subtitle">ADB over a USB cable</string>

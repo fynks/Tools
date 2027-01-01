@@ -125,7 +125,9 @@ object SecurityWarningConfig {
         val replacement = "name=\"$key\" value=\"$value\""
         val existing = Regex("""name="${Regex.escape(key)}"\s+value="(true|false)"""")
         if (existing.containsMatchIn(xml)) {
-            return existing.replaceFirst(xml) { replacement }
+            // String overload: the replacement holds no $ or \ group
+            // references, so it is inserted verbatim.
+            return existing.replaceFirst(xml, replacement)
         }
         val close = xml.lastIndexOf("</map>")
         if (close < 0) return null

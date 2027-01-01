@@ -87,8 +87,41 @@ class SecurityWarningController(private val context: Context) {
         const val HYPERCEILER_PACKAGE = "com.sevtinge.hyperceiler"
 
         /** True when HyperCeiler is installed (its own skip may already be on). */
-        fun isHyperCeilerInstalled(context: Context): Boolean = try {
-            context.packageManager.getPackageInfo(HYPERCEILER_PACKAGE, 0)
+        fun isHyperCeilerInstalled(context: Context): Boolean =
+            isInstalled(context, HYPERCEILER_PACKAGE)
+
+        /**
+         * HyperOS UI Skipper's package (Hengen42/hyperos-ui-skipper): a
+         * headless Xposed hook (`dev.hengen.uiskipper`) injected into
+         * com.miui.securitycenter via Zygisk/LSPosed. It zeroes the
+         * InterceptBaseFragment timer and, in its Full Automatic mode,
+         * also ticks the consent checkbox and presses OK — the same
+         * screens this seeding bypasses for the USB install flows, so
+         * the two overlap and the card warns about it.
+         */
+        const val UI_SKIPPER_PACKAGE = "dev.hengen.uiskipper"
+
+        /** Global setting UI Skipper's WebUI writes its mode to. */
+        const val UI_SKIPPER_MODE_KEY = "hyperos_uiskipper_mode"
+
+        /** Mode value meaning Full Automatic (auto-tick + auto-OK). */
+        const val UI_SKIPPER_MODE_FULL_AUTO = 2
+
+        /** True when HyperOS UI Skipper's hook APK is installed. */
+        fun isUiSkipperInstalled(context: Context): Boolean =
+            isInstalled(context, UI_SKIPPER_PACKAGE)
+
+        /** UI Skipper's configured mode, or null when it cannot be read. */
+        fun uiSkipperMode(context: Context): Int? = try {
+            android.provider.Settings.Global.getInt(
+                context.contentResolver, UI_SKIPPER_MODE_KEY, 1
+            )
+        } catch (_: Exception) {
+            null
+        }
+
+        private fun isInstalled(context: Context, packageName: String): Boolean = try {
+            context.packageManager.getPackageInfo(packageName, 0)
             true
         } catch (_: Exception) {
             false

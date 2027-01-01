@@ -63,7 +63,11 @@ data class MiscUiState(
     val airplaneBusy: Boolean = false,
     val securityWarningStatus: SecurityWarningStatus = SecurityWarningStatus.UNKNOWN,
     val securityWarningBusy: Boolean = false,
-    val hyperCeilerDetected: Boolean = false
+    val hyperCeilerDetected: Boolean = false,
+    /** HyperOS UI Skipper's hook APK is present (same screens, Zygisk). */
+    val uiSkipperDetected: Boolean = false,
+    /** UI Skipper runs in Full Automatic (auto-tick + auto-OK) mode. */
+    val uiSkipperFullAuto: Boolean = false
 ) {
     val rootAvailable: Boolean get() = root == RootAvailability.AVAILABLE
 
@@ -405,7 +409,11 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
                 SecurityWarningStatus.UNKNOWN
             },
             hyperCeilerDetected =
-                SecurityWarningController.isHyperCeilerInstalled(app) && hyperOs
+                SecurityWarningController.isHyperCeilerInstalled(app) && hyperOs,
+            uiSkipperDetected =
+                SecurityWarningController.isUiSkipperInstalled(app) && hyperOs,
+            uiSkipperFullAuto = SecurityWarningController.uiSkipperMode(app) ==
+                SecurityWarningController.UI_SKIPPER_MODE_FULL_AUTO
         )
     }
 
