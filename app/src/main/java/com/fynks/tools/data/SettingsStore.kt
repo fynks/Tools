@@ -1,14 +1,13 @@
 package com.fynks.tools.data
 
 import android.content.Context
-import androidx.datastore.core.DataMigration
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.toMutablePreferences
-import androidx.datastore.preferences.core.toPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.fynks.tools.core.AppSettings
 import com.fynks.tools.core.ThemeMode
@@ -17,9 +16,28 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-private val Context.settingsDataStore by preferencesDataStore(
+/** Name of the SharedPreferences file the old settings lived in. */
+private const val LEGACY_PREFS = "tools_prefs"
+
+private val KEY_THEME = stringPreferencesKey("theme_mode")
+private val KEY_FONT_SIZE = intPreferencesKey("font_size")
+
+private const val DEFAULT_FONT_SIZE = 18
+
+private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "tools_settings",
-    produceMigrations = { context -> listOf(LegacySettingsMigration(context)) }
+    // Copies theme and font size from the old SharedPreferences file the first
+    // time DataStore opens. Only these two keys move; the recents list goes to
+    // Room via LegacyMigration.
+    produceMigrations = { context ->
+        listOf(
+            SharedPreferencesMigration(
+                context = context,
+                sharedPreferencesName = LEGACY_PREFS,
+                keysToMigrate = setOf(KEY_THEME.name, KEY_FONT_SIZE.name)
+            )
+        )
+    }
 )
 
 /**
@@ -53,45 +71,5 @@ class SettingsStore(context: Context) {
             themeMode = theme,
             fontSize = (this[KEY_FONT_SIZE] ?: DEFAULT_FONT_SIZE).coerceIn(15, 23)
         )
-    }
-
-    private companion object {
-        const val DEFAULT_FONT_SIZE = 18
-        val KEY_THEME = stringPreferencesKey("theme_mode")
-        val KEY_FONT_SIZE = intPreferencesKey("font_size")
-    }
-}
-
-/**
- * Copies theme and font size from the old SharedPreferences file the first
- * time DataStore opens. Only those two keys are read; the recents list is
- * migrated into Room by [LegacyMigration] instead.
- */
-private class LegacySettingsMigration(private val context: Context) : DataMigration<Preferences> {
-
-    private val legacy by lazy {
-        context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
-    }
-
-    override suspend fun shouldMigrate(currentData: Preferences): Boolean =
-        !currentData.contains(KEY_THEME) &&
-            !currentData.contains(KEY_FONT_SIZE) &&
-            (legacy.contains(LEGACY_KEY_THEME) || legacy.contains(LEGACY_KEY_FONT_SIZE))
-
-    override suspend fun migrate(currentData: Preferences): Preferences {
-        val mutable = currentData.toMutablePreferences()
-        legacy.getString(LEGACY_KEY_THEME, null)?.let { mutable[KEY_THEME] = it }
-        if (legacy.contains(LEGACY_KEY_FONT_SIZE)) {
-            mutable[KEY_FONT_SIZE] = legacy.getInt(LEGACY_KEY_FONT_SIZE, 18)
-        }
-        return mutable.toPreferences()
-    }
-
-    override suspend fun cleanUp() = Unit
-
-    private companion object {
-        const val LEGACY_PREFS = "tools_prefs"
-        const val LEGACY_KEY_THEME = "theme_mode"
-        const val LEGACY_KEY_FONT_SIZE = "font_size"
     }
 }
