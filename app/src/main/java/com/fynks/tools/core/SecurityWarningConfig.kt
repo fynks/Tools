@@ -51,6 +51,13 @@ data class SecurityWarningState(
 ) {
     val status: SecurityWarningStatus
         get() {
+            // Nothing readable at all is indistinguishable from the file
+            // being absent: report unknown rather than guessing stock.
+            if (installEnabled == null && interceptEnabled == null &&
+                adbInstallProp == null
+            ) {
+                return SecurityWarningStatus.UNKNOWN
+            }
             // Absent keys mean the stock defaults: install off, intercept on.
             val install = installEnabled ?: false
             val seededPrefs = install && interceptEnabled == false
@@ -58,8 +65,6 @@ data class SecurityWarningState(
             return when {
                 seededPrefs && adbInstallProp == true -> SecurityWarningStatus.SEEDED
                 stockPrefs && adbInstallProp != true -> SecurityWarningStatus.NOT_SEEDED
-                installEnabled == null && interceptEnabled == null &&
-                    adbInstallProp == null -> SecurityWarningStatus.UNKNOWN
                 else -> SecurityWarningStatus.PARTIAL
             }
         }

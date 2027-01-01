@@ -18,24 +18,26 @@ object AirplaneModeConfig {
     const val KEY_AIRPLANE_MODE_ON = "airplane_mode_on"
     const val KEY_AIRPLANE_MODE_RADIOS = "airplane_mode_radios"
 
-    private val RADIO_TOKEN = Regex("[A-Za-z0-9_]+")
+    private val RADIO_TOKEN = Regex("[a-z0-9_]+")
 
     /**
      * [radios] with the bluetooth token removed, or null when there is
      * nothing usable to write: no list stored (the ROM default applies,
      * which the controller must not fight), or bluetooth was the only
-     * entry. Tokens are normalised to plain `a-z0-9_,` so the result is
-     * always safe to embed in a shell command.
+     * entry. Tokens are split on both separators, lower-cased and kept
+     * only when they are plain `a-z0-9_`, so junk and anything a shell
+     * could read as syntax never reach the command. A list that needs no
+     * change (already without bluetooth) is returned as null too.
      */
     fun withoutBluetooth(radios: String?): String? {
         if (radios.isNullOrBlank()) return null
-        val tokens = radios.split(',')
-            .map { it.trim() }
+        val tokens = radios.split(',', ';')
+            .map { it.trim().lowercase() }
             .filter { it.matches(RADIO_TOKEN) }
-            .filterNot { it.equals("bluetooth", ignoreCase = true) }
+            .filterNot { it == "bluetooth" }
         if (tokens.isEmpty()) return null
         val joined = tokens.joinToString(",")
-        return joined.takeIf { it != radios.trim() }
+        return joined.takeIf { it != radios.trim().lowercase() }
     }
 
     fun putRadiosCommand(radios: String): String =
