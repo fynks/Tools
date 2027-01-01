@@ -10,7 +10,7 @@
 
 **One Android app, three tools. No account, nothing leaves the device.**
 
-<sub>Read Markdown, save links, and flip a few system switches — privately, from one calm place.</sub>
+<sub>Read Markdown, save links, and control a few system switches locally.</sub>
 
 [![Download APK](https://img.shields.io/github/v/release/fynks/Tools?style=for-the-badge&logo=github&logoColor=white&label=Download%20APK&color=blue)](https://github.com/fynks/Tools/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/fynks/Tools/build.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=build)](https://github.com/fynks/Tools/actions/workflows/build.yml)
@@ -37,7 +37,7 @@ Tools combines three focused utilities into one lightweight Android app:
 | :--- | :--- |
 | **Read** | Opens local `.md` files, shared Markdown, and pasted text in a quiet, serif reading view. |
 | **Links** | Saves shared or manually added links, imports links from HTML files, fetches each page's title in the background, and makes them searchable. |
-| **Misc** | Keyboard chooser and SwiftKey/Gboard flip, a Private DNS toggle with its own Quick Settings tile, and USB/wireless debugging switches — root-gated where Android requires root. |
+| **Misc** | Keyboard chooser, Private DNS, debugging switches, Keep BT, and HyperOS warnings. Root-gated where Android requires it. |
 
 It asks for no account, shows no ads, and has no analytics, tracking, or cloud sync.
 
@@ -59,21 +59,19 @@ A Markdown reader built on Md. Open or share local `.md` files, or paste text st
 
 ### Links
 
-A link saver built on linked. Shared links are kept here while the page title is fetched in the background — links store a title and a URL, nothing more (no descriptions). Search, manual add, duplicate detection, undoable delete, HTML import/export, and sharing an HTML file to bulk-save its links are included.
+A link saver built on linked. Links store a title and a URL, nothing more. Shared links get their title fetched in the background. Includes search, manual add, duplicate detection, undoable delete, and HTML import/export.
 
 ### Misc
 
-The former Keyboard tab, grown into the app's small-tools drawer — one card per tool, drawn in the same PaperCard language as Read and Links:
+One card per tool, in the same PaperCard style as Read and Links:
 
-- **Keyboard** — the chooser from HyperOS-Keyboard-Picker, one tap away from Misc or a Quick Settings tile. With root it flips directly between SwiftKey and Gboard; without root the flip switch is disabled and the chooser (which needs no permissions) is the way.
-- **Private DNS** — a switch for Android's `private_dns_mode`, plus a Quick Settings tile that toggles it from the shade. Turning it off remembers the mode that was on, so turning it back on restores automatic or your strict hostname provider instead of forcing one.
-- **Debugging** — USB debugging (`adb_enabled`), wireless debugging (`adb_wifi_enabled`, Android 11+), and HyperOS's USB debugging (security settings) (`persist.security.adbinput`), each verified by reading the setting back after writing.
-- **Airplane mode** — toggles airplane mode by root while taking Bluetooth out of the equation: `bluetooth` is removed from `airplane_mode_radios` for the flip (restored immediately after), and if a ROM ignores that, Bluetooth is switched back on if it was on before and got turned off anyway. Bluetooth therefore stays exactly as it was. No Quick Settings tile for this one.
-- **HyperOS security warnings** (HyperOS only) — shows whether the USB-install warning screens have been bypassed and can seed that state by root (`security_adb_install_enable=true` plus `permcenter_install_intercept_enabled=false` in Security Center's `remote_provider_preferences.xml`, and `persist.security.adbinstall=1`), so Install via USB shows on without its wizard and installs no longer get the confirmation countdown. The 10-second danger screens themselves live inside Security Center and only yield to an in-process hook (HyperCeiler/LSPosed); there is no settings key for the timer, so seeding the gated state is the root-only equivalent for the USB install flows. The card notes when HyperCeiler or HyperOS UI Skipper (`dev.hengen.uiskipper`) — which do the same job by hooking into Security Center from Zygisk/LSPosed — is also installed, since overlapping skips should not both be trusted, and calls out UI Skipper's Full Automatic mode when it is set. Accessibility grants still show their warning; that screen has no root-only bypass.
+- **Keyboard**: system chooser, plus a root flip between SwiftKey and Gboard. The chooser needs no permissions. A Quick Settings tile can be added on Android 13+.
+- **Private DNS**: switch for `private_dns_mode`, with a Quick Settings tile. Turning it off remembers the previous mode, so turning it back on restores automatic or your strict hostname provider. Needs root.
+- **Debugging**: USB debugging (`adb_enabled`), wireless debugging (`adb_wifi_enabled`, Android 11+), and HyperOS USB debugging security settings (`persist.security.adbinput`). Needs root.
+- **Keep BT**: removes `bluetooth` from `airplane_mode_radios` so Bluetooth stays on when you enable airplane mode from the Quick Settings tile or power menu. It does not toggle airplane mode. Needs root.
+- **HyperOS warnings** (HyperOS only): seeds `security_adb_install_enable=true` and `permcenter_install_intercept_enabled=false` in Security Center's `remote_provider_preferences.xml`, plus `persist.security.adbinstall=1`. Install via USB shows on without its wizard, and installs skip the confirmation countdown. The 10-second Danger screen itself has no settings key; skipping that timer needs a Zygisk hook. The card warns when HyperCeiler or HyperOS UI Skipper (`dev.hengen.uiskipper`) is installed, since they hook the same screens.
 
-The first time Misc is opened it checks for root once (`su -c id`) — never at app start — and shows the result at the top of the tab: with root, every switch is live; without it, the switches Android protects stay disabled and say so. The chooser and tile-adding always work. Tiles try root only when tapped, never merely for being shown.
-
-The design language comes from Md: warm paper, serif reading text, hand-drawn icons, one visible activity, ViewModels, no navigation library, and no WebView.
+Misc checks for root once when opened (`su -c id`). With root, every switch works. Without it, protected switches stay disabled; the keyboard chooser and tile adding still work.
 
 ## Install
 
@@ -84,7 +82,7 @@ Release builds share one signing key, so new versions install straight over olde
 
 ## What a share does
 
-File shares always open in the reader — except HTML files (below). URLs always go to Links; the reader never fetches them. Plain text follows a small, tested router (`ShareRouter`, covered by `ShareRouterTest`):
+File shares open in the reader, except HTML files (below). URLs always go to Links; the reader never fetches them. Plain text follows a small router (`ShareRouter`):
 
 1. A single URL is saved as a link, even one ending in `.md`.
 2. Short text wrapped around a URL (`Title\nhttps://…`) is saved as a link.
@@ -103,8 +101,8 @@ File shares always open in the reader — except HTML files (below). URLs always
 | **Markdown** | Headings, lists, tickable task lists, blockquotes, code blocks with copy button, tables, relative and `content://` images, https images, and links in browser tabs. |
 | **Reader controls** | Contents, in-document search, Read/Source switch, reading progress, share, copy Markdown, system/light/dark theme, and text size from 15–23sp. |
 | **Recents** | Keeps the last 15 opened files in private storage so they survive temporary share grants and reboots. |
-| **Links** | Save by sharing or by hand (URL + optional title), or import an HTML file (bookmark export, Tools export, saved page): new links are stored in one batch and their metadata fetched in parallel. Duplicates are caught by canonical URL ("Already saved"). Tap to open, long-press to delete, undo in the snackbar. Search by title or URL. Export all links as one HTML file — named with the current date and time (`tools-yyyy-MM-dd-HHmmss.html`) so several exports in one day never overwrite each other — or delete everything. |
-| **Misc** | One card per tool under a root-status card. Keyboard shows the current keyboard and both flip targets; "Open keyboard chooser" needs no permissions, and the root flip runs `ime set`, verifies the setting changed, and falls back to the chooser on failure. Private DNS toggles `private_dns_mode` (off restores the previous on-mode; the provider hostname is never touched). Debugging flips `adb_enabled`, `adb_wifi_enabled` and — on HyperOS — `persist.security.adbinput`, each read back to verify. The airplane-mode toggle removes `bluetooth` from `airplane_mode_radios` during the flip (and restores it after) so Bluetooth is never touched, and the HyperOS warnings card seeds Security Center's USB-install state by root so the warning wizards and confirmation countdown never launch (and warns when HyperCeiler or HyperOS UI Skipper is also hooking those screens) — see the Misc section for why. Android 13+ can add the Keyboard and Private DNS tiles straight from Misc. |
+| **Links** | Save by sharing or by hand (URL + optional title), or import an HTML file. Duplicates are caught by canonical URL. Search, tap to open, long-press to delete with undo. Export as one HTML file named with the current date and time (`tools-yyyy-MM-dd-HHmmss.html`), or delete everything. |
+| **Misc** | Keyboard chooser and root flip, Private DNS toggle, USB/wireless debugging, Keep BT, and HyperOS warnings. Keep BT edits `airplane_mode_radios` once so airplane mode never turns Bluetooth off. Android 13+ can add the Keyboard and Private DNS tiles from Misc. |
 
 ## Build
 
@@ -112,7 +110,7 @@ Requires **JDK 25** and **Android SDK platform 37.2**:
 
 ```bash
 sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
-./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
+./gradlew :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease
 ```
 
 Local release builds are unsigned unless signing is configured below.
@@ -121,8 +119,8 @@ Local release builds are unsigned unless signing is configured below.
 
 [`.github/workflows/build.yml`](.github/workflows/build.yml) runs on Ubuntu 26.04 with JDK 25:
 
-- **Every PR** runs tests, lint, and a signed release build in one Gradle invocation, verifies the APK, and uploads it as `Tools-apk`.
-- **A `v*` tag or manual `release_tag`** publishes a GitHub Release with the APK and checksums. No AAB is built — Tools is sideloaded, not Play-distributed. Releases require the signing secrets and fail fast without them. The version comes from the tag or the manual input, normalized: `1.2.3`, `v1.2.3` and `1.2` all become versionName `1.2.3` / versionCode `1002004` under tag `v1.2.3` (a `-suffix` is kept in the versionName). That versionName is baked into the APK, so it is the version shown in the app's Settings sheet and on the system Settings → Apps → Tools page; each run's summary lists the resolved version. Malformed input fails the run before building instead of silently falling back to `1.0.0`.
+- **Every PR** runs tests, lint, and a signed release build, verifies the APK, and uploads it as `Tools-apk`.
+- **A `v*` tag or manual `release_tag`** publishes a GitHub Release with the APK and checksums. No AAB is built. Tools is sideloaded. Releases require the signing secrets and fail fast without them. The version comes from the tag or the manual input, normalized: `1.2.3`, `v1.2.3` and `1.2` all become versionName `1.2.3` / versionCode `1002004` under tag `v1.2.3` (a `-suffix` is kept in the versionName). That versionName is baked into the APK, so it is the version shown in the app's Settings sheet and on the system Settings → Apps → Tools page; each run's summary lists the resolved version. Malformed input fails the run before building instead of silently falling back to `1.0.0`.
 
 ### Release signing secrets (once)
 
@@ -167,12 +165,12 @@ Set `TOOLS_KEYSTORE_FILE`, `TOOLS_KEYSTORE_PASSWORD`, `TOOLS_KEY_ALIAS`, and `TO
 | `core/MarkdownConverter.kt`, `core/Model.kt` | CommonMark → block model |
 | `ui/LinksTab.kt`, `ui/LinksViewModel.kt` | linked library, dialogs, export |
 | `core/LinkCanonicalizer.kt`, `core/PageMetadata*.kt`, `core/HtmlExporter.kt`, `core/HtmlLinkExtractor.kt` | URL rules, metadata, HTML export/import |
-| `ui/MiscTab.kt`, `ui/MiscViewModel.kt` | Misc cards: root status, keyboard, Private DNS, debugging switches, tile requests |
+| `ui/MiscTab.kt`, `ui/MiscViewModel.kt` | Misc cards: root status, keyboard, Private DNS, debugging, Keep BT, HyperOS warnings |
 | `keyboard/PickerActivity.kt` | Chooser window; its timing/focus lifecycle is load-bearing, so read the comments |
 | `keyboard/PickerTileService.kt`, `keyboard/KeyboardFlip.kt` | Keyboard Quick Settings tile; optional root flip |
 | `misc/PrivateDnsTileService.kt`, `misc/PrivateDnsController.kt` | Private DNS tile; reads/writes `private_dns_mode` through root, verified |
 | `misc/RootShell.kt` | The one `su` runner every root tool shares |
-| `core/PrivateDnsConfig.kt`, `core/DebuggingConfig.kt` | Pure toggle rules: DNS mode restore, debugging keys/commands, HyperOS detection (unit-tested) |
+| `core/PrivateDnsConfig.kt`, `core/DebuggingConfig.kt`, `core/KeepBluetoothConfig.kt`, `core/SecurityWarningConfig.kt` | Toggle rules and shell commands for the root switches |
 | `core/ShareRouter.kt` | Document-or-link decision for shared text |
 | `data/DocumentStore.kt`, `data/LinkStore.kt` | Private storage: settings, recents, links |
 
@@ -182,7 +180,7 @@ Opened files are copied into private storage: share grants are temporary, and re
 
 ## Privacy
 
-No account, analytics, tracking, or backup (`allowBackup=false`; data-extraction rules exclude everything). Network use is limited to remote Markdown images, shared Markdown links, and metadata for saved links. Nothing else. Root, when granted, is used only for the Misc switches that need it (keyboard flip, Private DNS, debugging toggles) — and only when you flip them.
+No account, analytics, tracking, or backup (`allowBackup=false`; data-extraction rules exclude everything). Network use is limited to remote Markdown images, shared Markdown links, and metadata for saved links. Nothing else. Root, when granted, is used only for the Misc switches that need it, and only when you flip them.
 
 ## License
 
@@ -192,7 +190,7 @@ No account, analytics, tracking, or backup (`allowBackup=false`; data-extraction
 
 <div align="center">
 
-**Made for quiet, local tools.**
+**Local tools only.**
 
 [Report an issue](https://github.com/fynks/Tools/issues) &middot;
 [Latest release](https://github.com/fynks/Tools/releases/latest) &middot;

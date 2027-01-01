@@ -4,24 +4,12 @@ import android.content.Context
 import com.fynks.tools.core.DebuggingConfig
 import com.fynks.tools.core.SecurityWarningConfig
 import com.fynks.tools.core.SecurityWarningState
-import java.util.Base64
 
 /**
- * Reads and seeds the SecurityCenter state behind HyperOS's USB-install
- * warning screens. See [SecurityWarningConfig] for the full research:
- * the countdowns themselves only yield to an in-process (Zygisk) hook,
- * but pre-seeding the gated state by root shell means the wizards and
- * the confirmation countdown never launch in the first place.
+ * Reads and seeds the SecurityCenter prefs that gate HyperOS's USB
+ * install warnings. See [SecurityWarningConfig].
  *
- * Reading needs root (the prefs file is system-owned); every read here
- * goes through `su` and a failed read is reported as null rather than
- * guessed. Writing replaces the prefs file through a base64 pipe so
- * its owner/mode/label survive, mirrors the property, then kills the
- * cached SecurityCenter remote process so it reloads — the same
- * sequence the existing root modules use, applied on demand instead
- * of at every boot.
- *
- * Blocking: `su` work throughout — call off the main thread.
+ * All shell work is blocking; call off the main thread.
  */
 class SecurityWarningController(private val context: Context) {
 
@@ -56,22 +44,21 @@ class SecurityWarningController(private val context: Context) {
             installEnable = enabled,
             interceptEnabled = !enabled
         ) ?: return false
-        val encoded = Base64.getEncoder()
-            .encodeToString(updated.toByteArray(Charsets.UTF_8))
-        if (RootShell.run(SecurityWarningConfig.writeCommand(encoded))?.success != true) {
+        // Stop Security Center first: a running copy rewrites the file
+        // from memory and would clobber the edit.
+        RootShell.run(SecurityWarningConfig.forceStopCommand(), timeoutSeconds = 5)
+        if (RootShell.run(SecurityWarningConfig.writeCommand(updated))?.success != true) {
             return false
         }
+        RootShell.run(SecurityWarningConfig.fixPermissionsCommand(), timeoutSeconds = 5)
         for (command in SecurityWarningConfig.installPropWriteCommands(enabled)) {
             if (RootShell.run(command)?.success == true) break
         }
-        // Best effort: if the process is not running there is no cache
-        // to invalidate, and the next start reads the file fresh anyway.
-        RootShell.run(SecurityWarningConfig.reloadCommand(), timeoutSeconds = 5)
+        // Stop it again so whatever restarted in between re-reads the file.
+        RootShell.run(SecurityWarningConfig.forceStopCommand(), timeoutSeconds = 5)
 
         val after = readState() ?: return false
-        return after.installEnabled == enabled &&
-            after.interceptEnabled == !enabled &&
-            after.adbInstallProp == enabled
+        return after.installEnabled == enabled && after.interceptEnabled == !enabled
     }
 
     private fun readInstallProp(): Boolean? {
@@ -95,7 +82,7 @@ class SecurityWarningController(private val context: Context) {
          * headless Xposed hook (`dev.hengen.uiskipper`) injected into
          * com.miui.securitycenter via Zygisk/LSPosed. It zeroes the
          * InterceptBaseFragment timer and, in its Full Automatic mode,
-         * also ticks the consent checkbox and presses OK — the same
+         * also ticks the consent checkbox and presses OK. the same
          * screens this seeding bypasses for the USB install flows, so
          * the two overlap and the card warns about it.
          */

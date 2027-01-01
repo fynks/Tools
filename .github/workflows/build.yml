@@ -212,29 +212,26 @@ jobs:
             echo "::warning::No ANDROID_* signing secrets configured; using an ephemeral CI key for this run."
           fi
 
-      # One Gradle invocation runs tests, lint and the release artefacts,
-      # sharing a single task graph; Gradle parallelises independent tasks
-      # (tests and lint alongside R8) across cores, and the configuration
-      # cache (on by default in gradle.properties) plus setup-gradle's
-      # build cache make repeat runs mostly up-to-date checks. Splitting
-      # this into parallel jobs would recompile per job for little gain.
-      # APK only. No AAB is built or published.
+      # One Gradle invocation shares a single task graph across tests,
+      # lint and APK packaging. Tests run on the release variant so the
+      # release Kotlin compilation is reused instead of compiling a
+      # second debug variant. Gradle parallelises independent tasks
+      # (lint alongside R8) up to --max-workers from nproc.
       - name: Build release artefacts
         env:
           APP_VERSION_NAME: ${{ steps.version.outputs.version_name }}
           APP_VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
           set +e
-          # Version resolved by the "Resolve app version" step from the
-          # manual input or the pushed tag (defaults 1.0.0 / 1 when
-          # neither is given). Gradle bakes these into the APK, so this
-          # versionName is the one the Settings sheet and the system
-          # App info page both show.
+          # Cap workers so parallel tasks do not overwhelm the runner's memory.
+          WORKERS=$(nproc)
+          if [ "$WORKERS" -gt 8 ]; then WORKERS=8; fi
           VERSION_ARGS="-PappVersionName=${APP_VERSION_NAME} -PappVersionCode=${APP_VERSION_CODE}"
           # shellcheck disable=SC2086 # word splitting of $VERSION_ARGS is intended
-          ./gradlew --no-daemon --parallel --build-cache --configuration-cache $VERSION_ARGS \
+          ./gradlew --no-daemon --parallel --max-workers="$WORKERS" \
+            --build-cache --configuration-cache $VERSION_ARGS \
             --console=plain \
-            :app:testDebugUnitTest \
+            :app:testReleaseUnitTest \
             :app:lintRelease \
             :app:assembleRelease \
             --stacktrace > /tmp/gradle-build.log 2>&1

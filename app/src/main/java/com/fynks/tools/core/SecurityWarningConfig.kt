@@ -1,34 +1,18 @@
 package com.fynks.tools.core
 
 /**
- * Pure rules for Misc's HyperOS security-warning bypass.
+ * Rules for Misc's HyperOS warnings switch.
  *
- * The research, in short: the 10-second "Danger" countdown screens live
- * in com.miui.securitycenter (AdbInputApplyActivity for USB debugging
- * security settings, AdbInstallVerifyActivity for enabling Install via
- * USB, AdbInstallActivity for the per-install confirmation). Every
- * known skipper — HyperCeiler, HyperOS UI Skipper, NoWait10s — is an
- * in-process hook injected with Zygisk/LSPosed that makes the countdown
- * finish instantly; there is no settings key that turns the timer off
- * (the candidate keys are simply absent on HyperOS).
- *
- * What root *can* do without any injection is pre-seed the state those
- * screens gate, so they never launch for the ADB flows at all:
- * `security_adb_install_enable=true` in SecurityCenter's
- * remote_provider_preferences (Install via USB shows on, no wizard),
- * `permcenter_install_intercept_enabled=false` in the same file (no
- * per-install confirmation countdown), and
- * `persist.security.adbinstall=1`. This is exactly what the existing
- * root modules do, minus their boot-time re-application. It is
- * stronger than skipping a timer — the features themselves end up
- * enabled — so Misc labels it as bypassing the warnings, shows the
- * live seeded state, and warns when HyperCeiler (which does the same
- * job by hooking) is also present. Accessibility grants via the
- * Settings UI have no equivalent root-only bypass and are out of scope.
- *
- * The USB-debugging security-settings wizard needs no seeding here:
- * Misc's existing debugging toggle writes `persist.security.adbinput`
- * directly, so that wizard is already bypassed.
+ * The 10-second "Danger" countdown screens live in
+ * com.miui.securitycenter and have no settings key to disable the timer.
+ * Skipping the timer itself needs a Zygisk/LSPosed hook (HyperCeiler,
+ * HyperOS UI Skipper). Root alone can pre-seed the state those screens
+ * gate, so they never open for ADB installs:
+ * `security_adb_install_enable=true` and
+ * `permcenter_install_intercept_enabled=false` in SecurityCenter's
+ * remote_provider_preferences, plus `persist.security.adbinstall=1`.
+ * USB debugging security settings are already handled by
+ * `persist.security.adbinput` in DebuggingConfig.
  */
 enum class SecurityWarningStatus {
     /** Install via USB seeded on and the install intercept removed. */
@@ -51,20 +35,14 @@ data class SecurityWarningState(
 ) {
     val status: SecurityWarningStatus
         get() {
-            // Nothing readable at all is indistinguishable from the file
-            // being absent: report unknown rather than guessing stock.
-            if (installEnabled == null && interceptEnabled == null &&
-                adbInstallProp == null
-            ) {
+            if (installEnabled == null && interceptEnabled == null) {
                 return SecurityWarningStatus.UNKNOWN
             }
-            // Absent keys mean the stock defaults: install off, intercept on.
-            val install = installEnabled ?: false
-            val seededPrefs = install && interceptEnabled == false
-            val stockPrefs = !install && interceptEnabled != false
+            val seededPrefs = installEnabled == true && interceptEnabled == false
+            val stockPrefs = installEnabled != true && interceptEnabled != false
             return when {
-                seededPrefs && adbInstallProp == true -> SecurityWarningStatus.SEEDED
-                stockPrefs && adbInstallProp != true -> SecurityWarningStatus.NOT_SEEDED
+                seededPrefs -> SecurityWarningStatus.SEEDED
+                stockPrefs -> SecurityWarningStatus.NOT_SEEDED
                 else -> SecurityWarningStatus.PARTIAL
             }
         }
@@ -83,17 +61,16 @@ object SecurityWarningConfig {
 
     fun getPropCommand(): String = "getprop $PROP_INSTALL"
 
-    /**
-     * The write that replaces the whole prefs file. Base64 keeps the
-     * content safe from shell quoting, and `>` truncates the existing
-     * file in place, preserving its owner, mode and SELinux context.
-     */
-    fun writeCommand(base64Content: String): String =
-        "echo $base64Content | base64 -d > $PREFS_PATH"
+    /** Replaces the file in place via a quoted heredoc, keeping owner and SELinux label. */
+    fun writeCommand(xmlContent: String): String =
+        "cat > $PREFS_PATH <<'TOOLS_EOF'\n$xmlContent\nTOOLS_EOF"
 
-    /** Kills the SecurityCenter process that caches these prefs in memory. */
-    fun reloadCommand(): String =
-        "pkill -9 -f com.miui.securitycenter.remote"
+    /** Best effort permissions fix when the file had to be created. */
+    fun fixPermissionsCommand(): String =
+        "chown 1000:1000 $PREFS_PATH; chmod 660 $PREFS_PATH; restorecon $PREFS_PATH"
+
+    /** Stops Security Center so it reloads the file and cannot overwrite it from memory. */
+    fun forceStopCommand(): String = "am force-stop com.miui.securitycenter"
 
     /** Property writes to try, in order (same setprop/resetprop pair as adbinput). */
     fun installPropWriteCommands(enabled: Boolean): List<String> {

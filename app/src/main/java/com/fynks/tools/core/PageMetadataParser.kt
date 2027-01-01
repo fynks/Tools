@@ -4,7 +4,7 @@ import org.jsoup.Jsoup
 
 /**
  * Extracts the one piece of page metadata linked cards use: the title.
- * Descriptions are deliberately not read — they are never fetched into
+ * Descriptions are deliberately not read. they are never fetched into
  * the store or shown, so saving a link stays title-and-URL only.
  */
 object PageMetadataParser {

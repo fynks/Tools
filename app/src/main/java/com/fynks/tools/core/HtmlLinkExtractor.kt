@@ -11,7 +11,7 @@ import org.jsoup.Jsoup
  * Hrefs are entity-decoded by the parser (`&amp;` becomes `&`), resolved
  * against [baseUrl] when one is known, and kept only when they are valid
  * http/https URLs ([LinkCanonicalizer]). Duplicates collapse by canonical
- * URL, keeping the first title seen — which also makes Tools' export
+ * URL, keeping the first title seen. which also makes Tools' export
  * (anchors plus a textarea of the same URLs) import exactly once.
  */
 object HtmlLinkExtractor {

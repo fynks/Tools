@@ -66,7 +66,7 @@ import java.util.function.Consumer
  * Root decides what is offered: the keyboard chooser and adding tiles
  * work without it, while the flip, Private DNS and the debugging
  * switches are disabled until the ViewModel's root check passes. Every
- * tool keeps its own honest fallback where one exists — the chooser
+ * tool keeps its own honest fallback where one exists. the chooser
  * button next to the disabled flip is exactly that.
  */
 @Composable
@@ -446,20 +446,20 @@ fun MiscTab(
                 PaperCard {
                     Column(Modifier.padding(16.dp)) {
                         DebuggingSwitchRow(
-                            title = stringResource(R.string.misc_airplane_mode),
-                            detail = if (state.airplaneBusy) {
+                            title = stringResource(R.string.keep_bt),
+                            detail = if (state.keepBluetoothBusy) {
                                 stringResource(R.string.misc_applying)
                             } else {
-                                stringResource(R.string.airplane_bluetooth_subtitle)
+                                stringResource(R.string.keep_bt_subtitle)
                             },
-                            checked = state.airplaneMode,
-                            enabled = state.rootAvailable && !state.airplaneBusy,
-                            onCheckedChange = { viewModel.setAirplaneMode(it) },
+                            checked = state.keepBluetooth,
+                            enabled = state.rootAvailable && !state.keepBluetoothBusy,
+                            onCheckedChange = { viewModel.setKeepBluetooth(it) },
                             palette = palette
                         )
                         if (state.root == RootAvailability.UNAVAILABLE) {
                             Text(
-                                text = stringResource(R.string.airplane_root_note),
+                                text = stringResource(R.string.keep_bt_root_note),
                                 modifier = Modifier.padding(top = 8.dp),
                                 style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic, color = palette.secondary)
                             )

@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicReference
  * debugging switches) goes through here so the failure rules stay in one
  * spot: try the `su` most devices ship first, fall back to a PATH lookup,
  * never hang a thread forever on a root prompt nobody answers, and only
- * treat a candidate as tried once its process actually started — a denied
+ * treat a candidate as tried once its process actually started. a denied
  * prompt must not be asked twice by falling through to the second path,
  * which on most devices is the same binary.
  *

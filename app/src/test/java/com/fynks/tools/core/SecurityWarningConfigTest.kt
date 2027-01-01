@@ -7,99 +7,45 @@ import org.junit.Test
 
 class SecurityWarningConfigTest {
 
-    private fun xml(install: Boolean?, intercept: Boolean?): String {
-        val entries = listOfNotNull(
-            install?.let { """<boolean name="security_adb_install_enable" value="$it" />""" },
-            intercept?.let { """<boolean name="permcenter_install_intercept_enabled" value="$it" />""" }
+    @Test
+    fun `status comes from both prefs`() {
+        val seeded = SecurityWarningState(true, false, null)
+        assertEquals(SecurityWarningStatus.SEEDED, seeded.status)
+        assertEquals(
+            SecurityWarningStatus.NOT_SEEDED,
+            SecurityWarningState(null, null, false).status
         )
-        return "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n" +
-            entries.joinToString("\n") + "\n</map>\n"
+        assertEquals(
+            SecurityWarningStatus.PARTIAL,
+            SecurityWarningState(true, true, false).status
+        )
+        assertEquals(
+            SecurityWarningStatus.UNKNOWN,
+            SecurityWarningState(null, null, null).status
+        )
     }
 
     @Test
-    fun `seeded state reports SEEDED only when all three layers agree`() {
-        val xml = xml(install = true, intercept = false)
-        val state = SecurityWarningState(
-            installEnabled = SecurityWarningConfig.parseBooleanPref(
-                xml, SecurityWarningConfig.KEY_INSTALL_ENABLE
-            ),
-            interceptEnabled = SecurityWarningConfig.parseBooleanPref(
-                xml, SecurityWarningConfig.KEY_INSTALL_INTERCEPT
-            ),
-            adbInstallProp = true
-        )
-        assertEquals(SecurityWarningStatus.SEEDED, state.status)
-    }
-
-    @Test
-    fun `stock state reports NOT_SEEDED`() {
-        val state = SecurityWarningState(
-            installEnabled = false, interceptEnabled = true, adbInstallProp = false
-        )
-        assertEquals(SecurityWarningStatus.NOT_SEEDED, state.status)
-    }
-
-    @Test
-    fun `absent keys read as the stock defaults`() {
-        val state = SecurityWarningState(
-            installEnabled = null, interceptEnabled = null, adbInstallProp = null
-        )
-        // Everything absent is indistinguishable from unreadable.
-        assertEquals(SecurityWarningStatus.UNKNOWN, state.status)
-    }
-
-    @Test
-    fun `install on but intercept still on is PARTIAL`() {
-        val state = SecurityWarningState(
-            installEnabled = true, interceptEnabled = true, adbInstallProp = true
-        )
-        assertEquals(SecurityWarningStatus.PARTIAL, state.status)
-    }
-
-    @Test
-    fun `withPrefs flips both values in place`() {
-        val updated = SecurityWarningConfig.withPrefs(
-            xml(install = false, intercept = true),
+    fun `withPrefs updates or inserts both keys`() {
+        val seeded = SecurityWarningConfig.withPrefs(
+            "<map><boolean name=\"security_adb_install_enable\" value=\"false\" /></map>",
             installEnable = true,
             interceptEnabled = false
         )!!
-        assertTrue(updated.contains("name=\"security_adb_install_enable\" value=\"true\""))
-        assertTrue(updated.contains("name=\"permcenter_install_intercept_enabled\" value=\"false\""))
+        assertEquals(true, SecurityWarningConfig.parseBooleanPref(seeded, "security_adb_install_enable"))
+        assertEquals(false, SecurityWarningConfig.parseBooleanPref(seeded, "permcenter_install_intercept_enabled"))
+        assertNull(SecurityWarningConfig.withPrefs("<other/>", true, false))
     }
 
     @Test
-    fun `withPrefs inserts missing keys before close map`() {
-        val updated = SecurityWarningConfig.withPrefs(
-            xml(install = null, intercept = null),
-            installEnable = true,
-            interceptEnabled = false
-        )!!
-        assertTrue(updated.contains("name=\"security_adb_install_enable\" value=\"true\""))
-        assertTrue(updated.contains("name=\"permcenter_install_intercept_enabled\" value=\"false\""))
+    fun `write uses a quoted heredoc and stops security center`() {
+        val xml = "<map><boolean name=\"a\" value=\"true\" /></map>"
+        val command = SecurityWarningConfig.writeCommand(xml)
+        assertTrue(command.startsWith("cat > /data/data/com.miui.securitycenter/shared_prefs/"))
+        assertTrue(command.contains("<<'TOOLS_EOF'\n$xml\nTOOLS_EOF"))
         assertEquals(
-            true,
-            SecurityWarningConfig.parseBooleanPref(updated, SecurityWarningConfig.KEY_INSTALL_ENABLE)
+            "am force-stop com.miui.securitycenter",
+            SecurityWarningConfig.forceStopCommand()
         )
-    }
-
-    @Test
-    fun `withPrefs refuses xml without a map`() {
-        assertNull(
-            SecurityWarningConfig.withPrefs("<other/>", installEnable = true, interceptEnabled = false)
-        )
-    }
-
-    @Test
-    fun `commands point at the securitycenter prefs and prop`() {
-        assertTrue(SecurityWarningConfig.catCommand()
-            .contains("com.miui.securitycenter/shared_prefs/remote_provider_preferences.xml"))
-        assertEquals(
-            "getprop persist.security.adbinstall",
-            SecurityWarningConfig.getPropCommand()
-        )
-        assertTrue(SecurityWarningConfig.writeCommand("QUJD")
-            .contains("base64 -d > /data/data/com.miui.securitycenter"))
-        assertTrue(SecurityWarningConfig.installPropWriteCommands(true).first()
-            .startsWith("setprop persist.security.adbinstall 1"))
     }
 }

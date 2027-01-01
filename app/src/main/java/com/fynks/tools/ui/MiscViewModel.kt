@@ -14,7 +14,7 @@ import com.fynks.tools.core.ImeIds
 import com.fynks.tools.core.PrivateDnsConfig
 import com.fynks.tools.core.SecurityWarningStatus
 import com.fynks.tools.keyboard.KeyboardFlip
-import com.fynks.tools.misc.AirplaneModeController
+import com.fynks.tools.misc.KeepBluetoothController
 import com.fynks.tools.misc.PrivateDnsController
 import com.fynks.tools.misc.RootShell
 import com.fynks.tools.misc.SecurityWarningController
@@ -59,8 +59,8 @@ data class MiscUiState(
         Build.MANUFACTURER, Build.BRAND, Build.FINGERPRINT
     ),
     val debuggingBusyKey: String? = null,
-    val airplaneMode: Boolean = false,
-    val airplaneBusy: Boolean = false,
+    val keepBluetooth: Boolean = false,
+    val keepBluetoothBusy: Boolean = false,
     val securityWarningStatus: SecurityWarningStatus = SecurityWarningStatus.UNKNOWN,
     val securityWarningBusy: Boolean = false,
     val hyperCeilerDetected: Boolean = false,
@@ -88,14 +88,14 @@ data class MiscUiState(
  * manager prompt must never ambush someone who never opens Misc.
  * Re-asking on every resume would nag just the same; [checkRoot] with
  * force is the manual "check again" path.
- * Tiles deliberately do not reuse this cached answer — a tile tap is an
+ * Tiles deliberately do not reuse this cached answer. a tile tap is an
  * explicit action, so it simply tries (and prompts, or fails fast).
  */
 class MiscViewModel(application: Application) : AndroidViewModel(application) {
 
     private val flipper = KeyboardFlip(application)
     private val privateDns = PrivateDnsController(application)
-    private val airplaneMode = AirplaneModeController(application)
+    private val keepBluetooth = KeepBluetoothController(application)
     private val securityWarnings = SecurityWarningController(application)
 
     private val _uiState = MutableStateFlow(MiscUiState())
@@ -138,7 +138,7 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
                 flipInProgress = current.flipInProgress,
                 privateDnsBusy = current.privateDnsBusy,
                 debuggingBusyKey = current.debuggingBusyKey,
-                airplaneBusy = current.airplaneBusy,
+                keepBluetoothBusy = current.keepBluetoothBusy,
                 securityWarningBusy = current.securityWarningBusy
             )
         }
@@ -296,33 +296,31 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    // ---------------------------------------------------------------- airplane
+    // --------------------------------------------------------------- Keep BT
 
     /**
-     * Flips airplane mode while keeping Bluetooth untouched — see
-     * AirplaneModeController. The switch is busy while this runs and
-     * the state is re-read afterwards.
+     * Takes Bluetooth out of (or puts it back into) the radios list
+     * airplane mode acts on. See KeepBluetoothController. The switch
+     * is busy while this runs and the state is re-read afterwards.
      */
-    fun setAirplaneMode(enabled: Boolean) {
+    fun setKeepBluetooth(enabled: Boolean) {
         val state = _uiState.value
-        if (!state.rootAvailable || state.airplaneBusy) return
-        _uiState.value = state.copy(airplaneBusy = true)
+        if (!state.rootAvailable || state.keepBluetoothBusy) return
+        _uiState.value = state.copy(keepBluetoothBusy = true)
         viewModelScope.launch {
-            val changed = withContext(Dispatchers.IO) { airplaneMode.setEnabled(enabled) }
-            val fresh = withContext(Dispatchers.IO) { airplaneMode.readAirplaneOn() }
+            val changed = withContext(Dispatchers.IO) { keepBluetooth.setKept(enabled) }
+            val fresh = withContext(Dispatchers.IO) { keepBluetooth.readKept() }
             val current = _uiState.value
-            _uiState.value = current.copy(airplaneMode = fresh, airplaneBusy = false)
+            _uiState.value = current.copy(keepBluetooth = fresh, keepBluetoothBusy = false)
             val app = getApplication<Application>()
             _messages.emit(
                 if (changed) {
                     app.getString(
                         if (enabled) R.string.misc_turned_on else R.string.misc_turned_off,
-                        app.getString(R.string.misc_airplane_mode)
+                        app.getString(R.string.keep_bt)
                     )
                 } else {
-                    // Bluetooth may have come back on even when the toggle
-                    // itself did not verify; describe the actual state.
-                    app.getString(R.string.misc_failed, app.getString(R.string.misc_airplane_mode))
+                    app.getString(R.string.misc_failed, app.getString(R.string.keep_bt))
                 }
             )
         }
@@ -402,7 +400,7 @@ class MiscViewModel(application: Application) : AndroidViewModel(application) {
             wirelessDebuggingSupported =
                 Build.VERSION.SDK_INT >= DebuggingConfig.WIRELESS_DEBUGGING_MIN_API,
             hyperOs = hyperOs,
-            airplaneMode = airplaneMode.readAirplaneOn(),
+            keepBluetooth = keepBluetooth.readKept(),
             securityWarningStatus = if (hyperOs && rootAvailable) {
                 securityWarnings.readState()?.status ?: SecurityWarningStatus.UNKNOWN
             } else {
