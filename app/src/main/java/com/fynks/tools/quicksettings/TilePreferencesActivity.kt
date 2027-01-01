@@ -36,7 +36,9 @@ class TilePreferencesActivity : Activity() {
 
     private fun openPrivateDnsSettings() {
         val destinations = listOf(
-            Intent(Settings.ACTION_PRIVATE_DNS_SETTINGS),
+            // The Private DNS page has no public SDK constant; this is the
+            // action the system Settings app registers for it.
+            Intent(PRIVATE_DNS_SETTINGS),
             Intent(Settings.ACTION_WIRELESS_SETTINGS),
             Intent(Settings.ACTION_SETTINGS)
         )
@@ -50,3 +52,5 @@ class TilePreferencesActivity : Activity() {
         }
     }
 }
+
+private const val PRIVATE_DNS_SETTINGS = "android.settings.PRIVATE_DNS_SETTINGS"
