@@ -20,7 +20,7 @@ class PageMetadataFetcher(
             if (!UrlSafety.isSafeHttpUrl(normalizedUrl)) return null
             val request = Request.Builder()
                 .url(normalizedUrl)
-                .header("User-Agent", "Tools/1.0 (Android)")
+                .header("User-Agent", "Tools/${com.fynks.tools.BuildConfig.VERSION_NAME} (Android)")
                 .header("Accept", "text/html,application/xhtml+xml")
                 .build()
             client.newCall(request).execute().use { response ->

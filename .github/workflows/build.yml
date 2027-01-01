@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Version to publish, e.g. v1.0.0 (leave empty = build only, no release)"
+        description: "Version to publish, e.g. 1.2.3 or v1.2.3 (leave empty = build only, no release)"
         required: false
         type: string
         default: ""
@@ -41,10 +41,88 @@ jobs:
     timeout-minutes: 20
     outputs:
       ephemeral_signing: ${{ steps.signing.outputs.ephemeral }}
+      app_version_name: ${{ steps.version.outputs.version_name }}
+      app_version_code: ${{ steps.version.outputs.version_code }}
+      release_tag: ${{ steps.version.outputs.release_tag }}}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+
+      # Turns the manual release_tag input (or the pushed tag) into the
+      # APK's versionName/versionCode. Accepts a bare version number as
+      # well as the v-prefixed form — 1.2.3, v1.2.3, 1.2 and 1.2.3-beta.1
+      # all normalize to versionName 1.2.3[-beta.1] and tag v1.2.3[-beta.1];
+      # versionCode stays major*1000000 + minor*1000 + patch + 1. Empty
+      # input keeps the build-only defaults (1.0.0 / 1, no release).
+      # Malformed input fails here, before any build time is spent,
+      # instead of quietly shipping the default version. The resolved
+      # versionName is what Gradle bakes into the APK, so it is the
+      # version shown both in the app's Settings sheet and on the
+      # system Settings > Apps > Tools page.
+      - name: Resolve app version
+        id: version
+        env:
+          RELEASE_TAG_INPUT: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          raw="${RELEASE_TAG_INPUT:-}"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then raw="$GITHUB_REF_NAME"; fi
+          raw="$(printf '%s' "$raw" | tr -d '[:space:]')"
+
+          if [ -z "$raw" ]; then
+            echo "version_name=1.0.0" >> "$GITHUB_OUTPUT"
+            echo "version_code=1" >> "$GITHUB_OUTPUT"
+            echo "release_tag=" >> "$GITHUB_OUTPUT"
+            {
+              echo "## App version"
+              echo ""
+              echo "Default build version: 1.0.0 (versionCode 1) - no release input given."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          case "$raw" in v*|V*) raw="${raw:1}" ;; esac
+
+          if ! [[ "$raw" =~ ^([0-9]+)(\.([0-9]+))?(\.([0-9]+))?([-+][0-9A-Za-z][0-9A-Za-z.-]*)?$ ]]; then
+            echo "::error::Release version '${RELEASE_TAG_INPUT:-$raw}' is not a version number. Use e.g. 1.2.3 or v1.2.3 (1.2 and a -suffix also work)."
+            exit 1
+          fi
+
+          strip_leading_zeros() {
+            local v="$1"
+            while [ "${#v}" -gt 1 ] && [ "${v:0:1}" = "0" ]; do v="${v:1}"; done
+            printf '%s' "$v"
+          }
+          major_s="$(strip_leading_zeros "${BASH_REMATCH[1]}")"
+          minor_s="$(strip_leading_zeros "${BASH_REMATCH[3]:-0}")"
+          patch_s="$(strip_leading_zeros "${BASH_REMATCH[5]:-0}")"
+          suffix="${BASH_REMATCH[6]:-}"
+
+          if [ "${#major_s}" -gt 4 ] || [ "${#minor_s}" -gt 3 ] || [ "${#patch_s}" -gt 3 ]; then
+            echo "::error::Release version '$raw' is too large: major must be <= 9999 and minor/patch <= 999 (versionCode limit)."
+            exit 1
+          fi
+
+          version_code=$((10#$major_s * 1000000 + 10#$minor_s * 1000 + 10#$patch_s + 1))
+          if [ "$version_code" -gt 2000000000 ]; then
+            echo "::error::Release version '$raw' gives versionCode $version_code, above Android's 2000000000 limit."
+            exit 1
+          fi
+
+          version_name="${major_s}.${minor_s}.${patch_s}${suffix}"
+          {
+            echo "version_name=${version_name}"
+            echo "version_code=${version_code}"
+            echo "release_tag=v${version_name}"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "## App version"
+            echo ""
+            echo "- versionName: \`${version_name}\` (Settings sheet and system App info)"
+            echo "- versionCode: \`${version_code}\`"
+            echo "- Release tag: \`v${version_name}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
@@ -100,7 +178,7 @@ jobs:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '' }}
+          IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') || steps.version.outputs.release_tag != '' }}
         run: |
           set -euo pipefail
           if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${STORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
@@ -143,18 +221,16 @@ jobs:
       # APK only. No AAB is built or published.
       - name: Build release artefacts
         env:
-          RELEASE_TAG_INPUT: ${{ inputs.release_tag }}
+          APP_VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          APP_VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
           set +e
-          # Release version comes from the tag: v1.2.3 -> versionName 1.2.3,
-          # versionCode 1002004 (major*1000000 + minor*1000 + patch + 1).
-          # Every other run keeps the defaults (1.0.0 / 1).
-          TAG_NAME="${RELEASE_TAG_INPUT:-}"
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then TAG_NAME="$GITHUB_REF_NAME"; fi
-          VERSION_ARGS=""
-          if [[ "$TAG_NAME" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            VERSION_ARGS="-PappVersionName=${TAG_NAME#v} -PappVersionCode=$((10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]} + 1))"
-          fi
+          # Version resolved by the "Resolve app version" step from the
+          # manual input or the pushed tag (defaults 1.0.0 / 1 when
+          # neither is given). Gradle bakes these into the APK, so this
+          # versionName is the one the Settings sheet and the system
+          # App info page both show.
+          VERSION_ARGS="-PappVersionName=${APP_VERSION_NAME} -PappVersionCode=${APP_VERSION_CODE}"
           # shellcheck disable=SC2086 # word splitting of $VERSION_ARGS is intended
           ./gradlew --no-daemon --parallel --build-cache --configuration-cache $VERSION_ARGS \
             --console=plain \
@@ -234,7 +310,7 @@ jobs:
             dist/*.apk
             dist/checksums.txt
           if-no-files-found: error
-          retention-days: ${{ (startsWith(github.ref, 'refs/tags/') || inputs.release_tag != '') && 90 || 14 }}
+          retention-days: ${{ (startsWith(github.ref, 'refs/tags/') || steps.version.outputs.release_tag != '') && 90 || 14 }}
 
       - name: Upload check reports on failure
         if: failure()
@@ -249,7 +325,7 @@ jobs:
   release:
     name: GitHub Release
     needs: build
-    if: (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '') && needs.build.outputs.ephemeral_signing != 'true'
+    if: (startsWith(github.ref, 'refs/tags/v') || needs.build.outputs.release_tag != '') && needs.build.outputs.ephemeral_signing != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -265,7 +341,7 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3.1.1
         with:
-          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          tag_name: ${{ needs.build.outputs.release_tag }}
           target_commitish: ${{ github.sha }}
           prerelease: ${{ inputs.prerelease || false }}
           files: |

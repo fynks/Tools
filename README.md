@@ -120,7 +120,7 @@ Local release builds are unsigned unless signing is configured below.
 [`.github/workflows/build.yml`](.github/workflows/build.yml) runs on Ubuntu 26.04 with JDK 25:
 
 - **Every PR** runs tests, lint, and a signed release build in one Gradle invocation, verifies the APK, and uploads it as `Tools-apk`.
-- **A `v*` tag or manual `release_tag`** publishes a GitHub Release with the APK and checksums. No AAB is built — Tools is sideloaded, not Play-distributed. Releases require the signing secrets and fail fast without them. The version comes from the tag: `v1.2.3` → `1.2.3` / `1002004`.
+- **A `v*` tag or manual `release_tag`** publishes a GitHub Release with the APK and checksums. No AAB is built — Tools is sideloaded, not Play-distributed. Releases require the signing secrets and fail fast without them. The version comes from the tag or the manual input, normalized: `1.2.3`, `v1.2.3` and `1.2` all become versionName `1.2.3` / versionCode `1002004` under tag `v1.2.3` (a `-suffix` is kept in the versionName). That versionName is baked into the APK, so it is the version shown in the app's Settings sheet and on the system Settings → Apps → Tools page; each run's summary lists the resolved version. Malformed input fails the run before building instead of silently falling back to `1.0.0`.
 
 ### Release signing secrets (once)
 
