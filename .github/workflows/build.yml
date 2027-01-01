@@ -43,7 +43,7 @@ jobs:
       ephemeral_signing: ${{ steps.signing.outputs.ephemeral }}
       app_version_name: ${{ steps.version.outputs.version_name }}
       app_version_code: ${{ steps.version.outputs.version_code }}
-      release_tag: ${{ steps.version.outputs.release_tag }}}
+      release_tag: ${{ steps.version.outputs.release_tag }}
 
     steps:
       - name: Checkout
