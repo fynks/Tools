@@ -49,7 +49,8 @@ class DebuggingConfigTest {
     fun `parseEnabled accepts only exactly 1`() {
         assertTrue(DebuggingConfig.parseEnabled(1))
         assertFalse(DebuggingConfig.parseEnabled(0))
-        assertFalse(DebuggingConfig.parseEnabled(null))
+        assertFalse(DebuggingConfig.parseEnabled(null as Int?))
+        assertFalse(DebuggingConfig.parseEnabled(null as String?))
         assertTrue(DebuggingConfig.parseEnabled("1"))
         assertTrue(DebuggingConfig.parseEnabled(" 1 "))
         assertFalse(DebuggingConfig.parseEnabled(""))
