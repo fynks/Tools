@@ -44,6 +44,7 @@ data class LinksUiState(
     val query: String = "",
     val addDialogVisible: Boolean = false,
     val deleteDialogVisible: Boolean = false,
+    val toolsSheetVisible: Boolean = false,
     val linkPendingDeletion: SavedLink? = null,
     val exportInProgress: Boolean = false,
     val importInProgress: Boolean = false
@@ -172,6 +173,7 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
                     it.copy(
                         links = links,
                         deleteDialogVisible = false,
+                        toolsSheetVisible = false,
                         linkPendingDeletion = null,
                         query = "",
                         searchVisible = false
@@ -262,6 +264,10 @@ class LinksViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setDeleteDialogVisible(visible: Boolean) {
         _uiState.update { it.copy(deleteDialogVisible = visible) }
+    }
+
+    fun setToolsSheetVisible(visible: Boolean) {
+        _uiState.update { it.copy(toolsSheetVisible = visible) }
     }
 
     private suspend fun reloadLocked() {

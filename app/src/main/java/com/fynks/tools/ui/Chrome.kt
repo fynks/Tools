@@ -42,6 +42,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -402,6 +403,138 @@ fun SectionLabel(text: String) {
             color = palette.secondary,
         )
     )
+}
+
+// ------------------------------------------------------------ link tools sheet
+// The Links tab's bottom sheet, in the same shape as the old settings sheet
+// and the contents sheet below: a ModalBottomSheet on the paper background
+// with a serif title, a quiet subtitle and one PaperCard of action rows.
+// Import is always available (it is how an empty library gets its first
+// links); export and delete-all enable only once something is saved.
+
+@Composable
+fun ToolActionRow(
+    icon: AppIconKind,
+    title: String,
+    subtitle: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    destructive: Boolean = false
+) {
+    val palette = LocalToolsPalette.current
+    val tint = if (destructive) palette.error else palette.onBackground
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.45f)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AppIcon(kind = icon, tint = tint, size = 22.dp)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 16.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, color = tint)
+            )
+            Text(
+                text = subtitle,
+                modifier = Modifier.padding(top = 3.dp),
+                style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LinkToolsSheet(
+    linkCount: Int,
+    importInProgress: Boolean,
+    exportInProgress: Boolean,
+    onImport: () -> Unit,
+    onExport: () -> Unit,
+    onDeleteAll: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val palette = LocalToolsPalette.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = palette.background,
+        contentColor = palette.onBackground,
+        shape = ToolsDimens.sheetShape
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 26.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.link_tools),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, color = palette.onBackground)
+            )
+            Text(
+                text = stringResource(R.string.link_tools_subtitle),
+                modifier = Modifier.padding(top = 3.dp),
+                style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary)
+            )
+
+            Spacer(Modifier.height(22.dp))
+            SectionLabel("LINK TOOLS")
+            PaperCard(modifier = Modifier.padding(top = 10.dp)) {
+                Column {
+                    ToolActionRow(
+                        icon = AppIconKind.IMPORT,
+                        title = stringResource(R.string.import_html),
+                        subtitle = if (importInProgress) {
+                            stringResource(R.string.import_html_reading)
+                        } else {
+                            stringResource(R.string.import_html_help)
+                        },
+                        enabled = !importInProgress,
+                        onClick = onImport
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 56.dp),
+                        color = palette.outline,
+                        thickness = 1.dp
+                    )
+                    ToolActionRow(
+                        icon = AppIconKind.EXPORT,
+                        title = stringResource(R.string.export_html),
+                        subtitle = if (exportInProgress) {
+                            stringResource(R.string.export_html_saving)
+                        } else {
+                            stringResource(R.string.export_html_help)
+                        },
+                        enabled = linkCount > 0 && !exportInProgress,
+                        onClick = onExport
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 56.dp),
+                        color = palette.outline,
+                        thickness = 1.dp
+                    )
+                    ToolActionRow(
+                        icon = AppIconKind.DELETE,
+                        title = stringResource(R.string.delete_all_links),
+                        subtitle = stringResource(R.string.delete_all_links_help),
+                        enabled = linkCount > 0,
+                        destructive = true,
+                        onClick = onDeleteAll
+                    )
+                }
+            }
+        }
+    }
 }
 
 // ----------------------------------------------------------------- TOC sheet
