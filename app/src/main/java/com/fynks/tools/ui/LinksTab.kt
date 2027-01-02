@@ -10,7 +10,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -36,7 +34,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -51,7 +48,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -120,6 +116,14 @@ fun LinksTab(
                         tint = palette.onBackground,
                         size = 22.dp,
                         contentDescription = if (state.searchVisible) stringResource(R.string.cd_close_search) else stringResource(R.string.cd_search_links)
+                    )
+                }
+                IconButton(onClick = { viewModel.setToolsSheetVisible(true) }) {
+                    AppIcon(
+                        kind = AppIconKind.SLIDERS,
+                        tint = palette.onBackground,
+                        size = 23.dp,
+                        contentDescription = stringResource(R.string.cd_link_tools)
                     )
                 }
             }
@@ -202,66 +206,33 @@ fun LinksTab(
                 }
             }
 
-            // Link tools are always shown: importing is how an empty
-            // library gets its first links. Export/delete enable only
-            // once something is saved.
-            item {
-                Spacer(Modifier.height(10.dp))
-                SectionLabel("LINK TOOLS")
-            }
-            item {
-                PaperCard {
-                    Column {
-                        ToolActionRow(
-                            icon = AppIconKind.IMPORT,
-                            title = stringResource(R.string.import_html),
-                            subtitle = if (state.importInProgress) {
-                                stringResource(R.string.import_html_reading)
-                            } else {
-                                stringResource(R.string.import_html_help)
-                            },
-                            enabled = !state.importInProgress,
-                            onClick = {
-                                importLauncher.launch(
-                                    arrayOf("text/html", "application/xhtml+xml", "*/*")
-                                )
-                            }
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 56.dp),
-                            color = palette.outline,
-                            thickness = 1.dp
-                        )
-                        ToolActionRow(
-                            icon = AppIconKind.EXPORT,
-                            title = stringResource(R.string.export_html),
-                            subtitle = if (state.exportInProgress) {
-                                stringResource(R.string.export_html_saving)
-                            } else {
-                                stringResource(R.string.export_html_help)
-                            },
-                            enabled = state.links.isNotEmpty() && !state.exportInProgress,
-                            onClick = { exportLauncher.launch(HtmlExporter.fileName()) }
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 56.dp),
-                            color = palette.outline,
-                            thickness = 1.dp
-                        )
-                        ToolActionRow(
-                            icon = AppIconKind.DELETE,
-                            title = stringResource(R.string.delete_all_links),
-                            subtitle = stringResource(R.string.delete_all_links_help),
-                            enabled = state.links.isNotEmpty(),
-                            destructive = true,
-                            onClick = { viewModel.setDeleteDialogVisible(true) }
-                        )
-                    }
-                }
-            }
+        }
+        }
+    }
 
-        }
-        }
+    // Link tools live in a bottom sheet (opened from the sliders icon in
+    // the top bar) instead of a section under the list. Each action
+    // dismisses the sheet first, then runs: the file pickers and the
+    // delete-all confirmation open over a clean tab.
+    if (state.toolsSheetVisible) {
+        LinkToolsSheet(
+            linkCount = state.links.size,
+            importInProgress = state.importInProgress,
+            exportInProgress = state.exportInProgress,
+            onImport = {
+                viewModel.setToolsSheetVisible(false)
+                importLauncher.launch(arrayOf("text/html", "application/xhtml+xml", "*/*"))
+            },
+            onExport = {
+                viewModel.setToolsSheetVisible(false)
+                exportLauncher.launch(HtmlExporter.fileName())
+            },
+            onDeleteAll = {
+                viewModel.setToolsSheetVisible(false)
+                viewModel.setDeleteDialogVisible(true)
+            },
+            onDismiss = { viewModel.setToolsSheetVisible(false) }
+        )
     }
 
     if (state.addDialogVisible) {
@@ -414,44 +385,6 @@ private fun LinkCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun ToolActionRow(
-    icon: AppIconKind,
-    title: String,
-    subtitle: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    destructive: Boolean = false
-) {
-    val palette = LocalToolsPalette.current
-    val tint = if (destructive) palette.error else palette.onBackground
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.45f)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AppIcon(kind = icon, tint = tint, size = 22.dp)
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 16.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, color = tint)
-            )
-            Text(
-                text = subtitle,
-                modifier = Modifier.padding(top = 3.dp),
-                style = MaterialTheme.typography.bodySmall.copy(color = palette.secondary)
-            )
         }
     }
 }

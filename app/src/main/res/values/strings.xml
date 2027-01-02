@@ -61,6 +61,9 @@
     <string name="links_clear_search">Clear search</string>
     <string name="links_search_hint">Search links</string>
     <string name="cd_search_links">Search links</string>
+    <string name="link_tools">Link tools</string>
+    <string name="link_tools_subtitle">Import, export and clear saved links.</string>
+    <string name="cd_link_tools">Link tools</string>
     <string name="import_html">Import HTML</string>
     <string name="import_html_reading">Reading HTML file</string>
     <string name="import_html_help">Save links from an HTML file</string>
